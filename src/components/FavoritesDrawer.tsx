@@ -20,38 +20,46 @@ export function FavoritesDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
-      <div className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-zinc-950 text-zinc-100 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Bookmark className="h-4 w-4 text-amber-400" />
-            <h2 className="text-sm font-semibold">Saved Wallpapers ({favorites.length})</h2>
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="acrylic-panel flex h-full w-full max-w-md flex-col overflow-hidden rounded-3xl text-zinc-100"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-white/12 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <Bookmark className="h-5 w-5 text-amber-400" />
+            <h2 className="text-base font-semibold">Saved Wallpapers ({favorites.length})</h2>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
+            className="rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
             aria-label="Close favorites"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
           {favorites.length === 0 ? (
-            <div className="flex h-48 flex-col items-center justify-center rounded-xl border border-dashed border-white/10 p-6 text-center">
-              <Bookmark className="mb-2 h-6 w-6 text-zinc-600" />
-              <p className="text-sm font-medium text-zinc-300">No saved scenes yet</p>
-              <p className="mt-1 text-xs text-zinc-500">
-                Click the Save button in the toolbar to bookmark your favorite seeds and palettes.
+            <div className="acrylic-surface flex h-56 flex-col items-center justify-center rounded-2xl border-dashed p-6 text-center">
+              <Bookmark className="mb-3 h-7 w-7 text-zinc-500" />
+              <p className="text-base font-medium text-zinc-200">No saved scenes yet</p>
+              <p className="mt-1.5 text-sm text-zinc-400">
+                Click the Save button in the dock to bookmark your favorite seeds and palettes.
               </p>
             </div>
           ) : (
             favorites.map((item) => {
               const thumb = generateWallpaperSvg(item.config, { width: 480, height: 270 });
+              const styleLabel =
+                item.config.style === 'horizon-lake' ? 'Horizon Lake' : 'Firewatch Lookout';
               return (
                 <div
                   key={item.id}
-                  className="group overflow-hidden rounded-xl border border-white/10 bg-zinc-900/80 transition hover:border-amber-500/40"
+                  className="acrylic-surface group overflow-hidden rounded-2xl transition hover:border-amber-400/45"
                 >
                   <button
                     onClick={() => {
@@ -65,19 +73,21 @@ export function FavoritesDrawer({
                       dangerouslySetInnerHTML={{ __html: thumb.svg }}
                     />
                   </button>
-                  <div className="flex items-center justify-between px-3 py-2.5">
-                    <div>
-                      <div className="text-xs font-medium text-zinc-100">{item.name}</div>
-                      <div className="text-[11px] text-zinc-500">
-                        {item.config.paletteId} · {item.config.weather} · {item.config.landmark}
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-zinc-100">
+                        {item.name}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-zinc-400">
+                        {styleLabel} · {item.config.paletteId} · {item.config.weather}
                       </div>
                     </div>
                     <button
                       onClick={() => onDelete(item.id)}
-                      className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-red-500/15 hover:text-red-400"
+                      className="shrink-0 rounded-xl p-2 text-zinc-400 transition hover:bg-red-500/15 hover:text-red-300"
                       aria-label={`Delete ${item.name}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>

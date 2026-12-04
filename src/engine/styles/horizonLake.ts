@@ -34,9 +34,20 @@ function buildStarsSvg(
   return `<g class="hl-stars">${stars.join('')}</g>`;
 }
 
+function isDarkWeather(weather: SceneConfig['weather']): boolean {
+  return weather === 'storm' || weather === 'overcast' || weather === 'rain';
+}
+
+/**
+ * Rich 3-layer volumetric cumulus cloud builder for the Horizon Lake sky:
+ * 1. Sunlit Crown / Top Rim Layer (celestial / skyHorizon tinted, shifted toward the sun)
+ * 2. Volumetric Main Body Layer (overlapping rounded cumulus lobes with gently undulating undersides)
+ * 3. Shaded Under-Belly / Depth Layer (skyMid / ridges[0] tinted with soft atmospheric blur)
+ */
 function buildSoftCloudsSvg(
   width: number,
   horizonY: number,
+  sunX: number,
   rng: () => number,
   palette: ColorPalette,
   weather: SceneConfig['weather'],
@@ -44,37 +55,158 @@ function buildSoftCloudsSvg(
 ): string {
   const count =
     weather === 'overcast' || weather === 'storm'
-      ? 8
+      ? 7
       : weather === 'rain' || weather === 'snow'
         ? 6
         : 4;
 
   const baseOpacity =
     weather === 'overcast' || weather === 'storm'
-      ? 0.36
+      ? 0.46
       : weather === 'rain'
-        ? 0.28
-        : 0.18 * (1 - nightFactor * 0.45);
+        ? 0.38
+        : 0.28 * (1 - nightFactor * 0.35);
 
   const clouds: string[] = [];
   for (let i = 0; i < count; i++) {
-    const cx = randomRange(rng, width * 0.08, width * 0.92);
-    const cy = randomRange(rng, horizonY * 0.16, horizonY * 0.68);
-    const cw = randomRange(rng, width * 0.16, width * 0.34);
-    const ch = randomRange(rng, horizonY * 0.022, horizonY * 0.048);
+    const bandStart = (i / count) * 0.84 + 0.06;
+    const bandEnd = ((i + 1) / count) * 0.84 + 0.08;
+    const cx = width * randomRange(rng, bandStart, bandEnd);
+    const cy = randomRange(rng, horizonY * 0.16, horizonY * 0.62);
+    const cw = randomRange(rng, width * 0.16, width * 0.31);
+    const ch = randomRange(rng, horizonY * 0.052, horizonY * 0.105);
 
-    const d = [
-      `M ${fmt(cx - cw * 0.5)} ${fmt(cy)}`,
-      `C ${fmt(cx - cw * 0.35)} ${fmt(cy - ch * 1.25)}, ${fmt(cx - cw * 0.12)} ${fmt(cy - ch * 1.45)}, ${fmt(cx + cw * 0.04)} ${fmt(cy - ch * 0.9)}`,
-      `C ${fmt(cx + cw * 0.22)} ${fmt(cy - ch * 1.15)}, ${fmt(cx + cw * 0.4)} ${fmt(cy - ch * 0.55)}, ${fmt(cx + cw * 0.5)} ${fmt(cy)}`,
-      'Z',
-    ].join(' ');
+    const lightDir = sunX >= cx ? 1 : -1;
+    const crownDx = lightDir * ch * 0.12;
+    const crownDy = -ch * 0.15;
 
-    const op = Math.min(0.55, baseOpacity * randomRange(rng, 0.65, 1.15));
-    clouds.push(`<path d="${d}" fill="${palette.mistColor}" opacity="${fmt(op)}" />`);
+    interface Puff {
+      x: number;
+      y: number;
+      rx: number;
+      ry: number;
+      isCrown: boolean;
+      isBelly: boolean;
+    }
+
+    const puffs: Puff[] = [];
+    const lobeCount = Math.floor(randomRange(rng, 5, 8));
+
+    // Upper & mid billowing cumulus puffs
+    for (let l = 0; l < lobeCount; l++) {
+      const t = lobeCount === 1 ? 0.5 : l / (lobeCount - 1);
+      const bell = Math.sin(t * Math.PI);
+      const px = cx + (t - 0.5) * cw * 0.82 + randomRange(rng, -cw * 0.035, cw * 0.035);
+      const puffR = ch * (0.4 + bell * 0.56) * randomRange(rng, 0.86, 1.15);
+      const py = cy - bell * ch * 0.42 + randomRange(rng, -ch * 0.08, ch * 0.09);
+      const rx = puffR * randomRange(rng, 1.12, 1.44);
+      const ry = puffR * randomRange(rng, 0.8, 1.02);
+
+      puffs.push({
+        x: px,
+        y: py,
+        rx,
+        ry,
+        isCrown: bell > 0.3,
+        isBelly: false,
+      });
+    }
+
+    // Soft pillowy lower-belly puffs with gently undulating underside (never flat!)
+    const bellyCount = Math.max(4, lobeCount - 1);
+    for (let b = 0; b < bellyCount; b++) {
+      const t = bellyCount === 1 ? 0.5 : b / (bellyCount - 1);
+      const bell = Math.sin(t * Math.PI);
+      const px = cx + (t - 0.5) * cw * 0.78 + randomRange(rng, -cw * 0.03, cw * 0.03);
+      const undulate = Math.sin(t * Math.PI * 2.3 + i * 1.9) * ch * 0.11;
+      const py = cy + ch * (0.14 + bell * 0.08) + undulate;
+      const rx = ch * (0.6 + bell * 0.46) * randomRange(rng, 0.95, 1.26);
+      const ry = ch * (0.28 + bell * 0.2) * randomRange(rng, 0.88, 1.12);
+
+      puffs.push({
+        x: px,
+        y: py,
+        rx,
+        ry,
+        isCrown: false,
+        isBelly: true,
+      });
+    }
+
+    const opScale = randomRange(rng, 0.78, 1.14);
+    const bodyOp = Math.min(0.62, baseOpacity * opScale);
+    const crownOp = Math.min(0.58, bodyOp * (isDarkWeather(weather) ? 0.56 : 0.94));
+    const shadowOp = Math.min(0.38, bodyOp * (isDarkWeather(weather) ? 0.8 : 0.58));
+
+    const crownShapes = puffs
+      .filter((p) => p.isCrown)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x + crownDx)}" cy="${fmt(p.y + crownDy)}" rx="${fmt(p.rx * 1.04)}" ry="${fmt(p.ry * 1.02)}" />`,
+      )
+      .join('');
+
+    const bodyShapes = puffs
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x)}" cy="${fmt(p.y)}" rx="${fmt(p.rx)}" ry="${fmt(p.ry)}" />`,
+      )
+      .join('');
+
+    const innerHighlightShapes = puffs
+      .filter((p) => p.isCrown)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x + crownDx * 0.65)}" cy="${fmt(p.y - p.ry * 0.14)}" rx="${fmt(p.rx * 0.82)}" ry="${fmt(p.ry * 0.72)}" />`,
+      )
+      .join('');
+
+    const bellyShapes = puffs
+      .filter((p) => p.isBelly)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x - crownDx * 0.45)}" cy="${fmt(p.y + ch * 0.12)}" rx="${fmt(p.rx * 0.96)}" ry="${fmt(p.ry * 0.86)}" />`,
+      )
+      .join('');
+
+    const deepCoreShapes = puffs
+      .filter((p) => p.isBelly)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x - crownDx * 0.6)}" cy="${fmt(p.y + ch * 0.2)}" rx="${fmt(p.rx * 0.72)}" ry="${fmt(p.ry * 0.58)}" />`,
+      )
+      .join('');
+
+    clouds.push(`
+      <g class="hl-cloud">
+        <!-- Soft atmospheric wisp under-shadow -->
+        <g fill="${palette.skyMid}" opacity="${fmt(shadowOp * 0.64)}" filter="url(#hl-soft-blur)">
+          ${bellyShapes}
+        </g>
+        <!-- Layer 1: Sunlit Crown / Top Rim -->
+        <g fill="${nightFactor > 0.5 ? palette.skyHorizon : palette.celestial}" opacity="${fmt(crownOp)}">
+          ${crownShapes}
+        </g>
+        <!-- Layer 2: Volumetric Main Body -->
+        <g fill="${palette.mistColor}" opacity="${fmt(bodyOp)}">
+          ${bodyShapes}
+        </g>
+        <!-- Subtle inner sunlit cumulus highlight -->
+        <g fill="${palette.skyHorizon}" opacity="${fmt(crownOp * 0.44)}">
+          ${innerHighlightShapes}
+        </g>
+        <!-- Layer 3: Shaded Under-Belly / Depth -->
+        <g fill="${palette.skyMid}" opacity="${fmt(shadowOp * 0.7)}" filter="url(#hl-soft-blur)">
+          ${bellyShapes}
+        </g>
+        <g fill="${palette.ridges[0]}" opacity="${fmt(shadowOp * 0.42)}" filter="url(#hl-soft-blur)">
+          ${deepCoreShapes}
+        </g>
+      </g>
+    `);
   }
 
-  return `<g class="hl-clouds" filter="url(#hl-soft-blur)">${clouds.join('')}</g>`;
+  return `<g class="hl-clouds">${clouds.join('')}</g>`;
 }
 
 /**
@@ -384,8 +516,8 @@ export function renderHorizonLakeSvg(
       <feGaussianBlur stdDeviation="${fmt(1.8 * unit)}" />
     </filter>
 
-    <filter id="hl-soft-blur" x="-15%" y="-25%" width="130%" height="150%">
-      <feGaussianBlur stdDeviation="${fmt(7 * unit)}" />
+    <filter id="hl-soft-blur" x="-18%" y="-25%" width="136%" height="150%">
+      <feGaussianBlur stdDeviation="${fmt(3.0 * unit)}" />
     </filter>
 
     <!-- Clean horizon clips for sky/hills vs reflective lake -->
@@ -426,8 +558,8 @@ export function renderHorizonLakeSvg(
       <circle cx="${fmt(sunX)}" cy="${fmt(sunY)}" r="${fmt(sunR)}" fill="url(#hl-sun-grad)" />
     </g>
 
-    <!-- Soft Clouds -->
-    ${config.showClouds ? buildSoftCloudsSvg(width, horizonY, rng, palette, config.weather, nightFactor) : ''}
+    <!-- Volumetric Multi-Layered Clouds -->
+    ${config.showClouds ? buildSoftCloudsSvg(width, horizonY, sunX, rng, palette, config.weather, nightFactor) : ''}
 
     <!-- Distant Minimalist Birds -->
     ${config.showBirds ? buildDistantBirdsSvg(sunX, sunY, sunR, rng, palette.ridges[palette.ridges.length - 2], nightFactor, config.weather, unit) : ''}

@@ -7,47 +7,74 @@ interface WallpaperCanvasProps {
 }
 
 export function WallpaperCanvas({ wallpaper, zenMode, onExitZen }: WallpaperCanvasProps) {
+  const aspectRatio = wallpaper.width / wallpaper.height;
+  const isPortrait = aspectRatio < 1;
+  const isExtremeUltrawide = aspectRatio > 2.5;
+  const isFullBleed = !isPortrait && !isExtremeUltrawide;
+
   return (
     <div
-      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-zinc-950"
+      className="fixed inset-0 flex h-screen w-screen items-center justify-center overflow-hidden bg-zinc-950"
       onClick={() => {
         if (zenMode) onExitZen();
       }}
     >
-      {/* Subtle ambient glow behind the wallpaper frame */}
+      {/* Rich atmospheric backdrop behind portrait or extreme-ultrawide ratios */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-35 blur-3xl transition-colors duration-700"
+        className="pointer-events-none absolute inset-0 transition-colors duration-700"
         style={{
-          background: `radial-gradient(circle at 50% 45%, ${wallpaper.palette.skyHorizon}55, ${wallpaper.palette.skyTop}22 60%, transparent 85%)`,
+          background: `linear-gradient(180deg, ${wallpaper.palette.skyTop} 0%, ${wallpaper.palette.skyMid} 42%, ${wallpaper.palette.skyHorizon} 72%, ${wallpaper.palette.ridges[5]} 100%)`,
         }}
       />
 
-      {/* Crisp SVG stage */}
-      <div
-        className={`relative transition-all duration-300 ${
-          zenMode
-            ? 'h-full w-full'
-            : 'max-h-[calc(100vh-3.5rem)] max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.75)]'
-        }`}
-        style={
-          zenMode
-            ? undefined
-            : {
-                aspectRatio: `${wallpaper.width} / ${wallpaper.height}`,
-                width: wallpaper.width >= wallpaper.height ? '100%' : 'auto',
-                height: wallpaper.width < wallpaper.height ? '100%' : 'auto',
-              }
-        }
-      >
+      {!isFullBleed && (
         <div
-          className="h-full w-full [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+          className="pointer-events-none absolute inset-0 scale-110 opacity-45 blur-3xl [&>svg]:h-full [&>svg]:w-full"
           dangerouslySetInnerHTML={{ __html: wallpaper.svg }}
         />
-      </div>
+      )}
+
+      {/* Primary Live Wallpaper Stage */}
+      {isFullBleed ? (
+        <div
+          className="relative flex items-center justify-center"
+          style={{
+            aspectRatio: `${wallpaper.width} / ${wallpaper.height}`,
+            minWidth: '100vw',
+            minHeight: '100vh',
+          }}
+        >
+          <div
+            className="h-full w-full [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+            dangerouslySetInnerHTML={{ __html: wallpaper.svg }}
+          />
+        </div>
+      ) : (
+        <div
+          className={`relative z-10 overflow-hidden transition-all duration-300 ${
+            zenMode
+              ? 'max-h-screen max-w-screen'
+              : isPortrait
+                ? 'h-[calc(100vh-3.5rem)] max-w-[92vw] rounded-3xl border border-white/15 shadow-[0_28px_80px_rgba(0,0,0,0.72)]'
+                : 'w-[calc(100vw-3rem)] max-h-[calc(100vh-5rem)] rounded-3xl border border-white/15 shadow-[0_28px_80px_rgba(0,0,0,0.72)]'
+          }`}
+          style={{
+            aspectRatio: `${wallpaper.width} / ${wallpaper.height}`,
+          }}
+        >
+          <div
+            className="h-full w-full [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+            dangerouslySetInnerHTML={{ __html: wallpaper.svg }}
+          />
+        </div>
+      )}
 
       {zenMode && (
-        <div className="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-white/15 bg-zinc-950/75 px-4 py-1.5 text-xs text-zinc-200 backdrop-blur-md">
-          Desktop Preview — press <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono">H</kbd>{' '}
+        <div className="acrylic-pill pointer-events-none fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-full px-5 py-2.5 text-sm text-zinc-100">
+          Desktop Preview — press{' '}
+          <kbd className="rounded-md bg-white/15 px-2 py-0.5 font-mono text-xs text-amber-200">
+            H
+          </kbd>{' '}
           or click anywhere to return
         </div>
       )}

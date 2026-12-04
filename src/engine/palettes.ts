@@ -181,58 +181,6 @@ export const CURATED_PALETTES: Record<Exclude<PaletteId, 'dynamic'>, ColorPalett
     mistColor: '#0092e0',
     accentLight: '#ff9452',
   },
-  'cobalt-silk': {
-    id: 'cobalt-silk',
-    name: 'Cobalt Silk',
-    description: 'Deep obsidian canvas with luminous sapphire satin waves',
-    skyTop: '#070b12',
-    skyMid: '#0d1a33',
-    skyHorizon: '#1f4a8f',
-    celestial: '#4d88e8',
-    celestialGlow: '#1c4285',
-    ridges: ['#1a3d78', '#142e5c', '#0e2040', '#091529', '#060d1a', '#03060d'],
-    mistColor: '#2d62bd',
-    accentLight: '#7cb2ff',
-  },
-  'neon-velvet': {
-    id: 'neon-velvet',
-    name: 'Neon Velvet',
-    description: 'Electric magenta glow melting into deep midnight indigo',
-    skyTop: '#04020a',
-    skyMid: '#180638',
-    skyHorizon: '#eb1c7c',
-    celestial: '#ff3d9a',
-    celestialGlow: '#9c146c',
-    ridges: ['#c91870', '#70126e', '#340b63', '#15084a', '#0a0429', '#030112'],
-    mistColor: '#f52a8a',
-    accentLight: '#ff6bb5',
-  },
-  'obsidian-chrome': {
-    id: 'obsidian-chrome',
-    name: 'Obsidian Chrome',
-    description: 'Minimal OLED pitch-black with cool frosted silver rim light',
-    skyTop: '#05070a',
-    skyMid: '#0a0e14',
-    skyHorizon: '#141b24',
-    celestial: '#c7d3e0',
-    celestialGlow: '#6f7e8f',
-    ridges: ['#9aa8b8', '#687687', '#3f4957', '#232a33', '#12161c', '#07090d'],
-    mistColor: '#8d9cad',
-    accentLight: '#dce6f2',
-  },
-  'bauhaus-prism': {
-    id: 'bauhaus-prism',
-    name: 'Bauhaus Prism',
-    description: 'Clean studio alabaster with electric cobalt & vermilion glass',
-    skyTop: '#e3e5e8',
-    skyMid: '#cfd3d9',
-    skyHorizon: '#dcdfe3',
-    celestial: '#e64617',
-    celestialGlow: '#173ce6',
-    ridges: ['#e64617', '#1a3fe0', '#0c239c', '#2b3242', '#171b24', '#0b0d12'],
-    mistColor: '#f5f6f8',
-    accentLight: '#ff5c26',
-  },
   'aurora-borealis': {
     id: 'aurora-borealis',
     name: 'Aurora Borealis',
@@ -413,7 +361,7 @@ export function resolvePalette(
   const base =
     paletteId === 'dynamic'
       ? getTimeOfDayPalette(timeOfDay)
-      : (CURATED_PALETTES[paletteId] ?? CURATED_PALETTES['shoshone-dusk']);
+      : (CURATED_PALETTES[paletteId] ?? CURATED_PALETTES['glacier-watch']);
 
   let graded = base;
   if (weather === 'overcast' || weather === 'rain') {

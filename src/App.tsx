@@ -193,115 +193,119 @@ export function App() {
   }, [handleRandomize, zenMode]);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-950 text-zinc-100 md:flex-row">
-      {/* Main Wallpaper Preview Stage */}
-      <main className="relative flex-1 overflow-hidden">
-        <WallpaperCanvas
-          wallpaper={wallpaper}
-          zenMode={zenMode}
-          onExitZen={() => setZenMode(false)}
-        />
+    <div className="relative h-screen w-screen overflow-hidden bg-zinc-950 text-zinc-100">
+      {/* Full-Bleed Live Wallpaper Stage */}
+      <WallpaperCanvas
+        wallpaper={wallpaper}
+        zenMode={zenMode}
+        onExitZen={() => setZenMode(false)}
+      />
 
-        {/* Top-Left Brand & Status HUD */}
-        {!zenMode && (
-          <header className="pointer-events-none fixed top-4 left-4 z-20 flex flex-wrap items-center gap-2">
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/12 bg-zinc-950/75 px-3.5 py-1.5 shadow-lg backdrop-blur-md">
-              <Mountain className="h-4 w-4 text-amber-400" />
-              <span className="text-xs font-bold tracking-wide text-white">RidgeCraft</span>
-              <span className="h-3.5 w-px bg-white/15" />
-              <span className="font-mono text-[11px] text-zinc-300">{config.seed}</span>
-              <span className="hidden text-[11px] text-zinc-500 sm:inline">
-                {formatTimeOfDay(config.timeOfDay)} · {config.weather}
-              </span>
-            </div>
-          </header>
-        )}
-
-        {/* Bottom-Left Quick Action Dock */}
-        {!zenMode && (
-          <div className="fixed bottom-4 left-4 z-20 flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/12 bg-zinc-950/80 p-1.5 shadow-xl backdrop-blur-md">
-            <button
-              onClick={handleRandomize}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
-              title="Randomize landscape (Space)"
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              Roll
-            </button>
-
-            <button
-              onClick={handleSaveFavorite}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
-              title="Save to Favorites"
-            >
-              {justSaved ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-              ) : (
-                <Bookmark className="h-3.5 w-3.5" />
-              )}
-              {justSaved ? 'Saved' : 'Save'}
-            </button>
-
-            <button
-              onClick={() => setFavoritesOpen(true)}
-              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
-              title="Open Saved Gallery"
-            >
-              Gallery
-              {favorites.length > 0 && (
-                <span className="rounded-full bg-white/12 px-1.5 text-[10px] text-amber-300">
-                  {favorites.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => void handleCopyShareLink()}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
-              title="Copy shareable scene URL"
-            >
-              {copiedLink ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-              ) : (
-                <Link2 className="h-3.5 w-3.5" />
-              )}
-              {copiedLink ? 'Copied' : 'Share'}
-            </button>
-
-            <button
-              onClick={() => setWindowsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-amber-300"
-              title="Windows Auto-Apply & Daily Rotation"
-            >
-              <Monitor className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Windows</span>
-            </button>
-
-            <button
-              onClick={() => setZenMode(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
-              title="Full Desktop Preview (H)"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Preview</span>
-            </button>
-
-            <button
-              onClick={() => setSidebarOpen((v) => !v)}
-              className="inline-flex items-center rounded-xl px-2 py-1.5 text-zinc-300 transition hover:bg-white/10 hover:text-white"
-              title={sidebarOpen ? 'Hide Studio Controls' : 'Show Studio Controls'}
-            >
-              {sidebarOpen ? (
-                <PanelRightClose className="h-4 w-4" />
-              ) : (
-                <PanelRightOpen className="h-4 w-4" />
-              )}
-            </button>
+      {/* Top-Left Floating Brand Pill */}
+      {!zenMode && (
+        <header className="pointer-events-none fixed top-4 left-4 z-20 flex flex-wrap items-center gap-2">
+          <div className="acrylic-pill pointer-events-auto flex items-center gap-3 rounded-full px-4 py-2.5">
+            <Mountain className="h-5 w-5 text-amber-400" />
+            <span className="text-sm font-bold tracking-wide text-white">RidgeCraft</span>
+            <span className="h-4 w-px bg-white/18" />
+            <span className="font-mono text-sm text-zinc-200">{config.seed}</span>
+            <span className="hidden text-xs text-zinc-300/80 sm:inline">
+              {formatTimeOfDay(config.timeOfDay)} · {config.weather}
+            </span>
           </div>
-        )}
-      </main>
+        </header>
+      )}
 
-      {/* Studio Control Sidebar */}
+      {/* Bottom-Left Floating Action Dock */}
+      {!zenMode && (
+        <nav
+          aria-label="Quick actions"
+          className="acrylic-pill fixed bottom-4 left-4 z-20 flex flex-wrap items-center gap-1.5 rounded-2xl p-2"
+        >
+          <button
+            onClick={handleRandomize}
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
+            title="Randomize landscape (Space)"
+          >
+            <Shuffle className="h-4 w-4" />
+            Roll
+          </button>
+
+          <button
+            onClick={handleSaveFavorite}
+            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-100 transition hover:bg-white/12"
+            title="Save to Favorites"
+          >
+            {justSaved ? (
+              <Check className="h-4 w-4 text-emerald-400" />
+            ) : (
+              <Bookmark className="h-4 w-4" />
+            )}
+            {justSaved ? 'Saved' : 'Save'}
+          </button>
+
+          <button
+            onClick={() => setFavoritesOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            title="Open Saved Gallery"
+          >
+            Gallery
+            {favorites.length > 0 && (
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+                {favorites.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => void handleCopyShareLink()}
+            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            title="Copy shareable scene URL"
+          >
+            {copiedLink ? (
+              <Check className="h-4 w-4 text-emerald-400" />
+            ) : (
+              <Link2 className="h-4 w-4" />
+            )}
+            {copiedLink ? 'Copied' : 'Share'}
+          </button>
+
+          <button
+            onClick={() => setWindowsModalOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-amber-200"
+            title="Windows Auto-Apply & Daily Rotation"
+          >
+            <Monitor className="h-4 w-4" />
+            <span className="hidden sm:inline">Windows</span>
+          </button>
+
+          <button
+            onClick={() => setZenMode(true)}
+            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            title="Full Desktop Preview (H)"
+          >
+            <Eye className="h-4 w-4" />
+            <span className="hidden sm:inline">Preview</span>
+          </button>
+
+          <span className="mx-0.5 h-6 w-px bg-white/15" />
+
+          <button
+            onClick={() => setSidebarOpen((v) => !v)}
+            className="inline-flex items-center rounded-xl px-3 py-2.5 text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            title={sidebarOpen ? 'Hide Studio Controls' : 'Show Studio Controls'}
+            aria-label={sidebarOpen ? 'Hide Studio Controls' : 'Show Studio Controls'}
+          >
+            {sidebarOpen ? (
+              <PanelRightClose className="h-4 w-4" />
+            ) : (
+              <PanelRightOpen className="h-4 w-4" />
+            )}
+          </button>
+        </nav>
+      )}
+
+      {/* Floating Frosted Studio Sidebar */}
       {!zenMode && sidebarOpen && (
         <StudioSidebar
           config={config}

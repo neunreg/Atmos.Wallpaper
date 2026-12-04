@@ -72,6 +72,46 @@ const TIME_PRESETS = [
   { label: 'Night', hour: 23.0 },
 ];
 
+function ToggleRow({
+  label,
+  description,
+  checked,
+  onToggle,
+}: {
+  label: string;
+  description?: string;
+  checked: boolean;
+  onToggle: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onToggle(!checked)}
+      className="flex w-full items-center justify-between gap-3 rounded-xl px-1 py-1.5 text-left transition hover:bg-white/5"
+    >
+      <div className="min-w-0">
+        <div className="text-sm font-medium text-zinc-100">{label}</div>
+        {description && <div className="text-xs text-zinc-400">{description}</div>}
+      </div>
+      <span
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+          checked
+            ? 'border-amber-400/60 bg-amber-500/85'
+            : 'border-white/15 bg-white/10'
+        }`}
+      >
+        <span
+          className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+            checked ? 'translate-x-5' : 'translate-x-1'
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
 export function StudioSidebar({
   config,
   onChange,
@@ -110,42 +150,42 @@ export function StudioSidebar({
     { id: 'export', label: 'Export', Icon: Download },
   ];
 
-  const isLandscapeStyle = config.style === 'wilderness' || config.style === 'horizon-lake';
-
   return (
-    <aside className="flex h-full w-full flex-col border-l border-white/10 bg-zinc-950/92 backdrop-blur-xl md:w-[356px] md:shrink-0">
+    <aside className="acrylic-panel fixed top-4 right-4 bottom-4 z-30 flex w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl sm:w-[400px] lg:w-[420px]">
       {/* Studio Tab Bar */}
-      <div className="grid grid-cols-4 gap-1 border-b border-white/10 p-2">
-        {tabs.map(({ id, label, Icon }) => {
-          const active = activeTab === id;
-          return (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium transition ${
-                active
-                  ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                  : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          );
-        })}
+      <div className="border-b border-white/12 p-3">
+        <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-black/25 p-1">
+          {tabs.map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`flex flex-col items-center gap-1 rounded-xl py-2.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40 shadow-sm'
+                    : 'text-zinc-300/80 hover:bg-white/8 hover:text-white'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Scrollable Control Body */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="flex-1 space-y-5 overflow-y-auto p-5">
         {activeTab === 'styles' && (
           <>
-            {/* Wallpaper Style Picker */}
-            <section className="space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                <Layers className="h-3.5 w-3.5 text-amber-400" />
+            {/* Wallpaper Style Picker (2-column segmented cards) */}
+            <section className="space-y-2.5">
+              <div className="flex items-center gap-2 text-base font-semibold text-white">
+                <Layers className="h-4 w-4 text-amber-400" />
                 Wallpaper Style
               </div>
-              <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-2.5">
                 {WALLPAPER_STYLES.map((st) => {
                   const selected = config.style === st.id;
                   const recPal =
@@ -156,76 +196,78 @@ export function StudioSidebar({
                     <button
                       key={st.id}
                       onClick={() => handleSelectStyle(st.id)}
-                      className={`w-full rounded-xl border p-2.5 text-left transition ${
+                      className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition ${
                         selected
-                          ? 'border-amber-500/60 bg-amber-500/12'
-                          : 'border-white/10 bg-zinc-900/60 hover:border-white/25'
+                          ? 'border-amber-400/60 bg-amber-500/15 shadow-inner'
+                          : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-zinc-100">{st.name}</span>
+                      <div>
                         {recPal && (
-                          <div className="flex overflow-hidden rounded ring-1 ring-white/15">
+                          <div className="mb-2.5 flex h-2.5 w-full overflow-hidden rounded-full ring-1 ring-white/15">
                             {[recPal.skyTop, recPal.skyHorizon, recPal.celestial, recPal.ridges[2]].map(
                               (hex, idx) => (
                                 <span
                                   key={idx}
-                                  className="h-3 w-3"
+                                  className="h-full flex-1"
                                   style={{ backgroundColor: hex }}
                                 />
                               ),
                             )}
                           </div>
                         )}
+                        <div className="text-sm font-semibold text-white">{st.name}</div>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-300/80">
+                          {st.tagline}
+                        </p>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-zinc-400">{st.tagline}</p>
                     </button>
                   );
                 })}
               </div>
             </section>
 
-            {/* Seed */}
-            <section className="space-y-2 rounded-xl border border-white/10 bg-zinc-900/60 p-3.5">
-              <label className="text-xs font-semibold text-zinc-200">World Seed</label>
-              <div className="flex gap-1.5">
+            {/* World Seed */}
+            <section className="acrylic-surface space-y-2.5 rounded-2xl p-4">
+              <label className="block text-sm font-semibold text-zinc-100">World Seed</label>
+              <div className="flex gap-2">
                 <input
                   type="text"
                   value={config.seed}
                   onChange={(e) => onChange({ seed: e.target.value })}
-                  className="flex-1 rounded-lg border border-white/10 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-xl border border-white/12 bg-black/35 px-3.5 py-2.5 font-mono text-sm text-zinc-100 focus:border-amber-400 focus:outline-none"
                 />
                 <button
                   onClick={onRandomize}
-                  className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
                   title="Randomize seed (Space)"
                 >
-                  <Shuffle className="h-3.5 w-3.5" />
+                  <Shuffle className="h-4 w-4" />
                   Roll
                 </button>
               </div>
             </section>
 
             {/* Style-Specific Settings */}
-            <section className="space-y-3.5 rounded-xl border border-white/10 bg-zinc-900/60 p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                <Sliders className="h-3.5 w-3.5 text-amber-400" />
+            <section className="acrylic-surface space-y-4 rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-base font-semibold text-white">
+                <Sliders className="h-4 w-4 text-amber-400" />
                 Style Settings
               </div>
 
               {config.style === 'wilderness' && (
                 <>
-                  <div className="space-y-1.5">
-                    <div className="text-xs text-zinc-400">Landmark</div>
-                    <div className="grid grid-cols-4 gap-1">
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-zinc-300">Landmark</div>
+                    <div className="grid grid-cols-4 gap-1.5">
                       {(['watchtower', 'cabin', 'hiker', 'none'] as LandmarkType[]).map((lm) => (
                         <button
                           key={lm}
                           onClick={() => onChange({ landmark: lm })}
-                          className={`rounded-lg border py-1.5 text-[11px] font-medium capitalize transition ${
+                          className={`rounded-xl border py-2 text-xs font-semibold capitalize transition ${
                             config.landmark === lm
-                              ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
-                              : 'border-white/8 bg-zinc-950/60 text-zinc-400 hover:text-zinc-200'
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
                           }`}
                         >
                           {lm}
@@ -234,10 +276,10 @@ export function StudioSidebar({
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Mountain Ridges</span>
-                      <span className="font-mono text-zinc-200">{config.ridgeCount}</span>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Mountain Ridges</span>
+                      <span className="font-mono text-amber-200">{config.ridgeCount}</span>
                     </div>
                     <input
                       type="range"
@@ -246,14 +288,14 @@ export function StudioSidebar({
                       step={1}
                       value={config.ridgeCount}
                       onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
+                      className="w-full"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Pine Forest Density</span>
-                      <span className="font-mono text-zinc-200">
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Pine Forest Density</span>
+                      <span className="font-mono text-amber-200">
                         {Math.round(config.treeDensity * 100)}%
                       </span>
                     </div>
@@ -264,14 +306,14 @@ export function StudioSidebar({
                       step={0.02}
                       value={config.treeDensity}
                       onChange={(e) => onChange({ treeDensity: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
+                      className="w-full"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Valley Mist</span>
-                      <span className="font-mono text-zinc-200">
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Valley Mist</span>
+                      <span className="font-mono text-amber-200">
                         {Math.round(config.mistIntensity * 100)}%
                       </span>
                     </div>
@@ -282,32 +324,44 @@ export function StudioSidebar({
                       step={0.02}
                       value={config.mistIntensity}
                       onChange={(e) => onChange({ mistIntensity: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
+                      className="w-full"
                     />
                   </div>
 
-                  <div className="space-y-2 border-t border-white/8 pt-2.5">
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Fine Film Grain</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.grainIntensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={config.grainIntensity}
+                      onChange={(e) => onChange({ grainIntensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
                     {(
                       [
-                        ['showPowerLines', 'Utility Poles & Power Lines'],
+                        ['showPowerLines', 'Power Lines & Poles'],
                         ['showRiver', 'Winding Valley River'],
                         ['showBirds', 'Soaring Bird Flock'],
                         ['showClouds', 'Stylized Clouds'],
                         ['showStars', 'Night Starfield'],
                       ] as const
                     ).map(([key, label]) => (
-                      <label
+                      <ToggleRow
                         key={key}
-                        className="flex cursor-pointer items-center justify-between text-xs text-zinc-300"
-                      >
-                        <span>{label}</span>
-                        <input
-                          type="checkbox"
-                          checked={config[key]}
-                          onChange={(e) => onChange({ [key]: e.target.checked })}
-                          className="h-4 w-4 accent-amber-500"
-                        />
-                      </label>
+                        label={label}
+                        checked={config[key]}
+                        onToggle={(next) => onChange({ [key]: next })}
+                      />
                     ))}
                   </div>
                 </>
@@ -315,10 +369,10 @@ export function StudioSidebar({
 
               {config.style === 'horizon-lake' && (
                 <>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Rolling Hill Layers</span>
-                      <span className="font-mono text-zinc-200">{config.ridgeCount}</span>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Hill Layers</span>
+                      <span className="font-mono text-amber-200">{config.ridgeCount}</span>
                     </div>
                     <input
                       type="range"
@@ -327,14 +381,14 @@ export function StudioSidebar({
                       step={1}
                       value={config.ridgeCount}
                       onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
+                      className="w-full"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Water Glow & Mist</span>
-                      <span className="font-mono text-zinc-200">
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Water Glow & Mist</span>
+                      <span className="font-mono text-amber-200">
                         {Math.round(config.mistIntensity * 100)}%
                       </span>
                     </div>
@@ -345,160 +399,61 @@ export function StudioSidebar({
                       step={0.02}
                       value={config.mistIntensity}
                       onChange={(e) => onChange({ mistIntensity: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
+                      className="w-full"
                     />
                   </div>
 
-                  <div className="space-y-2 border-t border-white/8 pt-2.5">
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Fine Film Grain</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.grainIntensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={config.grainIntensity}
+                      onChange={(e) => onChange({ grainIntensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
                     {(
                       [
-                        ['showBoat', 'Solitary Rowboat & Reflection'],
+                        ['showBoat', 'Solitary Rowboat'],
                         ['showClouds', 'Soft Horizon Clouds'],
                         ['showBirds', 'Distant Birds'],
                         ['showStars', 'Night Starfield'],
                       ] as const
                     ).map(([key, label]) => (
-                      <label
+                      <ToggleRow
                         key={key}
-                        className="flex cursor-pointer items-center justify-between text-xs text-zinc-300"
-                      >
-                        <span>{label}</span>
-                        <input
-                          type="checkbox"
-                          checked={config[key]}
-                          onChange={(e) => onChange({ [key]: e.target.checked })}
-                          className="h-4 w-4 accent-amber-500"
-                        />
-                      </label>
+                        label={label}
+                        checked={config[key]}
+                        onToggle={(next) => onChange({ [key]: next })}
+                      />
                     ))}
                   </div>
                 </>
               )}
-
-              {(config.style === 'silk-waves' || config.style === 'liquid-obsidian') && (
-                <>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">
-                        {config.style === 'silk-waves' ? 'Silk Wave Folds' : 'Organic Forms'}
-                      </span>
-                      <span className="font-mono text-zinc-200">
-                        {config.style === 'silk-waves'
-                          ? config.ridgeCount
-                          : Math.max(2, Math.min(4, config.ridgeCount - 2))}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={4}
-                      max={6}
-                      step={1}
-                      value={config.ridgeCount}
-                      onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">
-                        {config.style === 'silk-waves' ? 'Satin Glow Softness' : 'Rim Light Softness'}
-                      </span>
-                      <span className="font-mono text-zinc-200">
-                        {Math.round(config.softness * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.1}
-                      max={1}
-                      step={0.02}
-                      value={config.softness}
-                      onChange={(e) => onChange({ softness: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
-                    />
-                  </div>
-                </>
-              )}
-
-              {config.style === 'fluted-glass' && (
-                <>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Vertical Glass Ribs</span>
-                      <span className="font-mono text-zinc-200">{config.fluteCount}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={8}
-                      max={32}
-                      step={1}
-                      value={config.fluteCount}
-                      onChange={(e) => onChange({ fluteCount: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">Glass Frost Diffusion</span>
-                      <span className="font-mono text-zinc-200">
-                        {Math.round(config.softness * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.1}
-                      max={1}
-                      step={0.02}
-                      value={config.softness}
-                      onChange={(e) => onChange({ softness: Number(e.target.value) })}
-                      className="w-full cursor-pointer"
-                    />
-                  </div>
-                </>
-              )}
-
-              {/* Universal Poster Film Grain */}
-              <div className="space-y-1 border-t border-white/8 pt-2.5">
-                <div className="flex justify-between text-xs">
-                  <span className="text-zinc-400">Fine Film Grain</span>
-                  <span className="font-mono text-zinc-200">
-                    {Math.round(config.grainIntensity * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={config.grainIntensity}
-                  onChange={(e) => onChange({ grainIntensity: Number(e.target.value) })}
-                  className="w-full cursor-pointer"
-                />
-              </div>
             </section>
           </>
         )}
 
         {activeTab === 'atmosphere' && (
           <>
-            {!isLandscapeStyle && (
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3.5 py-2.5 text-[11px] text-amber-200/90">
-                Time-of-day lighting also tints <strong>Dynamic</strong> abstract themes! Switch to{' '}
-                <strong>Firewatch Lookout</strong> or <strong>Horizon Lake</strong> for full sky &
-                weather effects.
-              </div>
-            )}
-
             {/* Time of Day Section */}
-            <section className="space-y-3 rounded-xl border border-white/10 bg-zinc-900/60 p-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                  <Clock className="h-3.5 w-3.5 text-amber-400" />
+            <section className="acrylic-surface space-y-4 rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-base font-semibold text-white">
+                  <Clock className="h-4 w-4 text-amber-400" />
                   Time of Day
                 </div>
-                <span className="rounded-md bg-white/8 px-2 py-0.5 font-mono text-[11px] text-amber-300">
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 font-mono text-xs text-amber-200">
                   {formatTimeOfDay(config.timeOfDay)} · {getTimePhaseLabel(config.timeOfDay)}
                 </span>
               </div>
@@ -516,10 +471,10 @@ export function StudioSidebar({
                     paletteId: 'dynamic',
                   })
                 }
-                className="w-full cursor-pointer"
+                className="w-full"
               />
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-4 gap-2">
                 {TIME_PRESETS.map((preset) => (
                   <button
                     key={preset.label}
@@ -530,62 +485,56 @@ export function StudioSidebar({
                         paletteId: 'dynamic',
                       })
                     }
-                    className="rounded-lg border border-white/8 bg-zinc-950/60 py-1.5 text-[11px] font-medium text-zinc-300 transition hover:border-amber-500/40 hover:text-amber-200"
+                    className="rounded-xl border border-white/10 bg-black/25 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-200"
                   >
                     {preset.label}
                   </button>
                 ))}
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/8 bg-zinc-950/50 px-3 py-2">
-                <div>
-                  <div className="text-xs font-medium text-zinc-200">Sync to Live Clock</div>
-                  <div className="text-[11px] text-zinc-500">
-                    Lighting shifts smoothly throughout your day
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
+              <div className="border-t border-white/10 pt-2">
+                <ToggleRow
+                  label="Sync to Live Clock"
+                  description="Lighting shifts smoothly throughout your day"
                   checked={config.liveTimeSync}
-                  onChange={(e) =>
+                  onToggle={(next) =>
                     onChange({
-                      liveTimeSync: e.target.checked,
-                      ...(e.target.checked ? { paletteId: 'dynamic' } : {}),
+                      liveTimeSync: next,
+                      ...(next ? { paletteId: 'dynamic' } : {}),
                     })
                   }
-                  className="h-4 w-4 accent-amber-500"
                 />
-              </label>
+              </div>
             </section>
 
             {/* Weather Section */}
-            <section className="space-y-3 rounded-xl border border-white/10 bg-zinc-900/60 p-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                  <Cloud className="h-3.5 w-3.5 text-amber-400" />
+            <section className="acrylic-surface space-y-4 rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-base font-semibold text-white">
+                  <Cloud className="h-4 w-4 text-amber-400" />
                   Weather & Mood
                 </div>
                 {liveWeather && (
-                  <span className="text-[11px] text-emerald-400">
+                  <span className="text-xs font-medium text-emerald-300">
                     {liveWeather.locationName} · {liveWeather.temperatureC}°C
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-2">
                 {WEATHER_OPTIONS.map(({ id, label, Icon }) => {
                   const selected = config.weather === id;
                   return (
                     <button
                       key={id}
                       onClick={() => onChange({ weather: id })}
-                      className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-medium transition ${
+                      className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition ${
                         selected
-                          ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
-                          : 'border-white/8 bg-zinc-950/60 text-zinc-400 hover:border-white/20 hover:text-zinc-200'
+                          ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                          : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-4 w-4" />
                       {label}
                     </button>
                   );
@@ -593,26 +542,26 @@ export function StudioSidebar({
               </div>
 
               {/* Live Weather Sync */}
-              <div className="space-y-2 border-t border-white/8 pt-3">
-                <div className="text-[11px] font-medium text-zinc-400">
+              <div className="space-y-3 border-t border-white/10 pt-4">
+                <div className="text-xs font-medium text-zinc-300/80">
                   Live Local Weather (Open-Meteo, no API key)
                 </div>
 
-                <form onSubmit={handleCitySubmit} className="flex gap-1.5">
+                <form onSubmit={handleCitySubmit} className="flex gap-2">
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                     <input
                       type="text"
                       value={cityInput}
                       onChange={(e) => setCityInput(e.target.value)}
                       placeholder="City (e.g. Seattle, Tokyo)..."
-                      className="w-full rounded-lg border border-white/10 bg-zinc-950 py-1.5 pr-2.5 pl-8 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+                      className="w-full rounded-xl border border-white/12 bg-black/35 py-2.5 pr-3 pl-9 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={weatherLoading}
-                    className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-zinc-100 transition hover:bg-white/15 disabled:opacity-50"
+                    className="rounded-xl bg-white/12 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"
                   >
                     Sync
                   </button>
@@ -622,17 +571,17 @@ export function StudioSidebar({
                   type="button"
                   onClick={() => void onSyncGpsWeather()}
                   disabled={weatherLoading}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-zinc-950/70 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/12 bg-black/25 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200 disabled:opacity-50"
                 >
                   {weatherLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <MapPin className="h-3.5 w-3.5 text-amber-400" />
+                    <MapPin className="h-4 w-4 text-amber-400" />
                   )}
                   Use My Current Location
                 </button>
 
-                {weatherError && <p className="text-[11px] text-rose-400">{weatherError}</p>}
+                {weatherError && <p className="text-xs text-rose-300">{weatherError}</p>}
               </div>
             </section>
           </>
@@ -640,24 +589,26 @@ export function StudioSidebar({
 
         {activeTab === 'palette' && (
           <>
-            <section className="space-y-2">
+            <section className="space-y-2.5">
               {/* Dynamic Time-of-Day Card */}
               <button
                 onClick={() => onChange({ paletteId: 'dynamic' })}
-                className={`w-full rounded-xl border p-3 text-left transition ${
+                className={`w-full rounded-2xl border p-4 text-left transition ${
                   config.paletteId === 'dynamic'
-                    ? 'border-amber-500/60 bg-amber-500/10'
-                    : 'border-white/10 bg-zinc-900/60 hover:border-white/25'
+                    ? 'border-amber-400/60 bg-amber-500/15'
+                    : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <Sparkles className="h-4 w-4 text-amber-400" />
                     Dynamic Time-of-Day
                   </span>
-                  <span className="text-[10px] tracking-wider text-amber-300 uppercase">Live</span>
+                  <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
+                    Live
+                  </span>
                 </div>
-                <p className="mt-1 text-[11px] text-zinc-400">
+                <p className="mt-1.5 text-xs leading-relaxed text-zinc-300/80">
                   Continuously adapts colors to your Time of Day scrubber or live clock.
                 </p>
               </button>
@@ -672,35 +623,35 @@ export function StudioSidebar({
                     onClick={() =>
                       onChange({ paletteId: pal.id as PaletteId, liveTimeSync: false })
                     }
-                    className={`w-full rounded-xl border p-2.5 text-left transition ${
+                    className={`w-full rounded-2xl border p-3.5 text-left transition ${
                       selected
-                        ? 'border-amber-500/60 bg-amber-500/10'
-                        : 'border-white/10 bg-zinc-900/60 hover:border-white/25'
+                        ? 'border-amber-400/60 bg-amber-500/15'
+                        : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-zinc-100">{pal.name}</span>
-                      <div className="flex overflow-hidden rounded-md ring-1 ring-white/15">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-semibold text-white">{pal.name}</span>
+                      <div className="flex overflow-hidden rounded-lg ring-1 ring-white/20">
                         {swatches.map((hex, i) => (
                           <span
                             key={i}
-                            className="h-3.5 w-4"
+                            className="h-4 w-5"
                             style={{ backgroundColor: hex }}
                           />
                         ))}
                       </div>
                     </div>
-                    <p className="mt-1 text-[11px] text-zinc-400">{pal.description}</p>
+                    <p className="mt-1 text-xs text-zinc-300/80">{pal.description}</p>
                   </button>
                 );
               })}
             </section>
 
             {/* Hue Shift Tweak */}
-            <section className="space-y-2 rounded-xl border border-white/10 bg-zinc-900/60 p-3.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-zinc-200">Color Hue Shift</span>
-                <span className="font-mono text-[11px] text-zinc-400">{config.hueShift}°</span>
+            <section className="acrylic-surface space-y-2.5 rounded-2xl p-4">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold text-zinc-100">Color Hue Shift</span>
+                <span className="font-mono text-amber-200">{config.hueShift}°</span>
               </div>
               <input
                 type="range"
@@ -709,12 +660,12 @@ export function StudioSidebar({
                 step={1}
                 value={config.hueShift}
                 onChange={(e) => onChange({ hueShift: Number(e.target.value) })}
-                className="w-full cursor-pointer"
+                className="w-full"
               />
               {config.hueShift !== 0 && (
                 <button
                   onClick={() => onChange({ hueShift: 0 })}
-                  className="text-[11px] text-amber-400 hover:underline"
+                  className="text-xs font-medium text-amber-300 hover:underline"
                 >
                   Reset hue shift
                 </button>
@@ -725,23 +676,23 @@ export function StudioSidebar({
 
         {activeTab === 'export' && (
           <>
-            <section className="space-y-2.5 rounded-xl border border-white/10 bg-zinc-900/60 p-3.5">
-              <div className="text-xs font-semibold text-zinc-200">Display Resolution</div>
-              <div className="space-y-1.5">
+            <section className="acrylic-surface space-y-3 rounded-2xl p-4">
+              <div className="text-base font-semibold text-white">Display Resolution</div>
+              <div className="space-y-2">
                 {RESOLUTION_PRESETS.map((res) => {
                   const active = config.resolutionId === res.id;
                   return (
                     <button
                       key={res.id}
                       onClick={() => onChange({ resolutionId: res.id })}
-                      className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-xs transition ${
+                      className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm transition ${
                         active
-                          ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
-                          : 'border-white/8 bg-zinc-950/60 text-zinc-300 hover:border-white/20'
+                          ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                          : 'border-white/10 bg-black/25 text-zinc-200 hover:border-white/25 hover:text-white'
                       }`}
                     >
                       <span className="font-medium">{res.label}</span>
-                      <span className="font-mono text-[11px] text-zinc-400">
+                      <span className="font-mono text-xs text-zinc-300/85">
                         {res.width}×{res.height} ({res.aspect})
                       </span>
                     </button>
@@ -750,11 +701,11 @@ export function StudioSidebar({
               </div>
             </section>
 
-            <section className="space-y-2">
+            <section className="space-y-2.5">
               <button
                 onClick={() => void onDownloadPng()}
                 disabled={isExporting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
               >
                 {isExporting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -766,7 +717,7 @@ export function StudioSidebar({
 
               <button
                 onClick={onDownloadSvg}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/8 py-2.5 text-xs font-medium text-zinc-100 transition hover:bg-white/14"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 py-3 text-sm font-medium text-white transition hover:bg-white/16"
               >
                 <Download className="h-4 w-4" />
                 Download Vector SVG (Infinite Res)
@@ -774,7 +725,7 @@ export function StudioSidebar({
 
               <button
                 onClick={onOpenWindowsHelper}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/35 bg-amber-500/12 py-3 text-sm font-medium text-amber-200 transition hover:bg-amber-500/22"
               >
                 <Monitor className="h-4 w-4" />
                 Windows Auto-Apply & Daily Rotation
@@ -785,25 +736,25 @@ export function StudioSidebar({
       </div>
 
       {/* Persistent Footer Quick-Export */}
-      <div className="border-t border-white/10 p-3">
-        <div className="flex gap-2">
+      <div className="border-t border-white/12 bg-black/20 p-4">
+        <div className="flex gap-2.5">
           <button
             onClick={onRandomize}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-white/25 hover:bg-zinc-800"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/8 px-4 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-white/30 hover:bg-white/14"
             title="Randomize seed (Space)"
           >
-            <Shuffle className="h-3.5 w-3.5" />
+            <Shuffle className="h-4 w-4" />
             New
           </button>
           <button
             onClick={() => void onDownloadPng()}
             disabled={isExporting}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
           >
             {isExporting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
             )}
             Export PNG
           </button>

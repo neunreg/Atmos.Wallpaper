@@ -1,9 +1,4 @@
-export type WallpaperStyle =
-  | 'wilderness'
-  | 'horizon-lake'
-  | 'silk-waves'
-  | 'liquid-obsidian'
-  | 'fluted-glass';
+export type WallpaperStyle = 'wilderness' | 'horizon-lake';
 
 export type WeatherCondition = 'clear' | 'mist' | 'overcast' | 'rain' | 'snow' | 'storm';
 
@@ -11,17 +6,13 @@ export type LandmarkType = 'watchtower' | 'cabin' | 'hiker' | 'none';
 
 export type PaletteId =
   | 'dynamic'
-  | 'shoshone-dusk'
   | 'glacier-watch'
+  | 'shoshone-dusk'
+  | 'midnight-pines'
   | 'wyoming-ember'
   | 'cascade-dawn'
-  | 'midnight-pines'
   | 'alpine-mist'
   | 'emerald-lake'
-  | 'cobalt-silk'
-  | 'neon-velvet'
-  | 'obsidian-chrome'
-  | 'bauhaus-prism'
   | 'aurora-borealis';
 
 export interface ResolutionPreset {
@@ -56,11 +47,11 @@ export interface SceneConfig {
   /** When true, timeOfDay stays synced to the user's system clock. */
   liveTimeSync: boolean;
   weather: WeatherCondition;
-  /** Number of mountain/forest ridge layers (4..6) or wave/blob layers. */
+  /** Number of mountain/forest ridge layers (4..6). */
   ridgeCount: number;
   /** Forest pine density along closer ridges (0..1). */
   treeDensity: number;
-  /** Atmospheric mist intensity (0..1) or wave glow softness. */
+  /** Atmospheric mist intensity (0..1). */
   mistIntensity: number;
   /** Subtle poster film grain intensity (0..1). */
   grainIntensity: number;
@@ -70,12 +61,7 @@ export interface SceneConfig {
   showBirds: boolean;
   showClouds: boolean;
   showStars: boolean;
-  /** Style-specific controls for abstract & lake themes. */
   showBoat: boolean;
-  /** Softness / blur amount for Silk Waves & Liquid Obsidian (0..1). */
-  softness: number;
-  /** Vertical rib density for Fluted Glass (8..32). */
-  fluteCount: number;
   resolutionId: string;
   /** Optional custom tint shift (-180..180 degrees) applied to palette. */
   hueShift: number;
@@ -116,24 +102,6 @@ export const WALLPAPER_STYLES: StyleDefinition[] = [
     tagline: 'Giant sunset, smooth emerald hills & calm boat reflection',
     recommendedPalette: 'emerald-lake',
   },
-  {
-    id: 'silk-waves',
-    name: 'Velvet Silk',
-    tagline: 'Smooth flowing dark gradients & luminous satin folds',
-    recommendedPalette: 'cobalt-silk',
-  },
-  {
-    id: 'liquid-obsidian',
-    name: 'Liquid Obsidian',
-    tagline: 'OLED dark organic forms with crisp silver rim lighting',
-    recommendedPalette: 'obsidian-chrome',
-  },
-  {
-    id: 'fluted-glass',
-    name: 'Fluted Glass',
-    tagline: 'Architectural ribbed glass over bold prism geometry',
-    recommendedPalette: 'bauhaus-prism',
-  },
 ];
 
 export const RESOLUTION_PRESETS: ResolutionPreset[] = [
@@ -164,8 +132,6 @@ export const DEFAULT_SCENE_CONFIG: SceneConfig = {
   showClouds: true,
   showStars: true,
   showBoat: true,
-  softness: 0.65,
-  fluteCount: 16,
   resolutionId: '1440p',
   hueShift: 0,
 };

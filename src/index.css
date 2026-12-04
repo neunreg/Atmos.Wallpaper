@@ -6,9 +6,13 @@
   #root {
     height: 100%;
     margin: 0;
+    background-color: #09090b;
+    color: #f4f4f5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Custom subtle dark scrollbars for the studio sidebar */
+  /* Custom subtle dark scrollbars for frosted studio panels */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -19,16 +23,109 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.16);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.3);
   }
 }
 
-/* Smooth custom range slider styling */
+/* Frosted Acrylic Glass Surfaces */
+.acrylic-panel {
+  background: rgba(12, 14, 20, 0.54);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.acrylic-pill {
+  background: rgba(12, 14, 20, 0.52);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.acrylic-surface {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Tactile Custom Range Sliders */
 input[type='range'] {
-  accent-color: #f59e0b;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 24px;
+  cursor: pointer;
+}
+
+input[type='range']:focus {
+  outline: none;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  width: 18px;
+  margin-top: -7px;
+  border-radius: 9999px;
+  background: #fbbf24;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 0 12px rgba(245, 158, 11, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+input[type='range']:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+  background: #fcd34d;
+  box-shadow:
+    0 0 16px rgba(251, 191, 36, 0.72),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.16);
+}
+
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+input[type='range']::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: #fbbf24;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 0 12px rgba(245, 158, 11, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+input[type='range']:hover::-moz-range-thumb {
+  transform: scale(1.1);
+  background: #fcd34d;
 }

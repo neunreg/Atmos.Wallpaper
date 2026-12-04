@@ -290,6 +290,8 @@ function buildWatchtowerSvg(
 
 /**
  * Slender wooden utility poles stepping down the hillside with realistic sagging catenary cables.
+ * When `startWithPole` is true (no building landmark), places a grounded starting pole at
+ * `startPt.x` on the ridge so cables never float in mid-air.
  */
 function buildPowerLinesSvg(
   startPt: { x: number; y: number },
@@ -298,6 +300,7 @@ function buildPowerLinesSvg(
   width: number,
   unit: number,
   color: string,
+  startWithPole = false,
 ): string {
   const u = unit;
   const stepX = width * 0.145;
@@ -309,35 +312,41 @@ function buildPowerLinesSvg(
     armY: number;
     armHalfW: number;
     baseY: number;
+    scale: number;
   }
 
   const poles: PoleAnchor[] = [];
-  for (let i = 1; i <= poleCount; i++) {
-    const px = startPt.x + direction * stepX * i * (0.94 + i * 0.04);
+  const startIdx = startWithPole ? 0 : 1;
+
+  for (let i = startIdx; i <= poleCount; i++) {
+    const px =
+      i === 0
+        ? startPt.x
+        : startPt.x + direction * stepX * i * (0.94 + i * 0.04);
     if (px < width * 0.04 || px > width * 0.96) break;
     const baseY = layer.sampleY(px) + 6 * u;
-    const scale = 1 - (i - 1) * 0.14;
+    const scale = Math.max(0.54, 1 - (i - startIdx) * 0.13);
     const poleH = 82 * u * scale;
     const topY = baseY - poleH;
     const armY = topY + 9 * u * scale;
     const armHalfW = 13.5 * u * scale;
-    poles.push({ x: px, topY, armY, armHalfW, baseY });
+    poles.push({ x: px, topY, armY, armHalfW, baseY, scale });
   }
 
   if (poles.length === 0) return '';
 
   const parts: string[] = [];
 
-  // Draw poles
+  // Draw grounded wooden utility poles (mast, cross-arm, diagonal braces, insulators)
   for (let i = 0; i < poles.length; i++) {
     const p = poles[i];
-    const scale = 1 - i * 0.14;
+    const scale = p.scale;
     const topW = 1.6 * u * scale;
     const botW = 3.2 * u * scale;
 
-    // Tapered wooden mast
+    // Tapered wooden mast firmly planted into the ridge
     parts.push(
-      `<polygon points="${fmt(p.x - topW * 0.5)},${fmt(p.topY)} ${fmt(p.x + topW * 0.5)},${fmt(p.topY)} ${fmt(p.x + botW * 0.5)},${fmt(p.baseY + 10 * u)} ${fmt(p.x - botW * 0.5)},${fmt(p.baseY + 10 * u)}" fill="${color}" />`,
+      `<polygon points="${fmt(p.x - topW * 0.5)},${fmt(p.topY)} ${fmt(p.x + topW * 0.5)},${fmt(p.topY)} ${fmt(p.x + botW * 0.5)},${fmt(p.baseY + 12 * u)} ${fmt(p.x - botW * 0.5)},${fmt(p.baseY + 12 * u)}" fill="${color}" />`,
     );
     // Horizontal cross-arm
     parts.push(
@@ -362,10 +371,14 @@ function buildPowerLinesSvg(
   const cableOffsets = [-0.78, 0.78];
   for (let c = 0; c < cableOffsets.length; c++) {
     const off = cableOffsets[c];
-    const wireAnchors: Array<{ x: number; y: number }> = [
-      { x: startPt.x, y: startPt.y + c * 4.5 * u },
-      ...poles.map((p) => ({ x: p.x + p.armHalfW * off, y: p.armY - 1.5 * u })),
-    ];
+    const poleAnchors = poles.map((p) => ({
+      x: p.x + p.armHalfW * off,
+      y: p.armY - 1.5 * u * p.scale,
+    }));
+
+    const wireAnchors: Array<{ x: number; y: number }> = startWithPole
+      ? poleAnchors
+      : [{ x: startPt.x, y: startPt.y + c * 4.5 * u }, ...poleAnchors];
 
     // Final span dipping into the forest treeline
     const lastPole = poles[poles.length - 1];
@@ -502,28 +515,52 @@ function buildHikerSvg(
 }
 
 /**
- * Gleaming winding S-curve alpine river ribbon snaking through the mid-valley mist.
+ * Delicate winding S-curve alpine river emerging from the lowest valley saddle
+ * of the mid-valley ridge, safely away from the lookout, and naturally occluded
+ * by the closer ridge in front of it.
  */
 function buildRiverSvg(
   width: number,
   height: number,
+  unit: number,
+  valleyLayer: RidgeLayer,
+  avoidX: number,
   rng: () => number,
   palette: ColorPalette,
 ): string {
-  const startX = width * randomRange(rng, 0.36, 0.54);
-  const startY = height * 0.56;
-  const endY = height * 0.96;
-  const endX = startX + width * 0.04;
+  // Search the left-to-center region (0.18..0.52 * width) for the lowest valley saddle (max Y),
+  // staying safely clear of the lookout position on the right.
+  const minX = width * 0.18;
+  const maxX = Math.max(minX + width * 0.08, Math.min(width * 0.52, avoidX - width * 0.16));
 
-  // Tapered ribbon polygon built from left and right banks along the S-curve
+  let saddle = { x: width * 0.34, y: valleyLayer.sampleY(width * 0.34) };
+  let foundSaddle = false;
+  for (const pt of valleyLayer.points) {
+    if (pt.x >= minX && pt.x <= maxX) {
+      if (!foundSaddle || pt.y > saddle.y) {
+        saddle = pt;
+        foundSaddle = true;
+      }
+    }
+  }
+
+  const startX = saddle.x;
+  const startY = saddle.y + 4 * unit;
+  const endY = height * 0.96;
+  const phase = randomRange(rng, -0.35, 0.35);
+  const safeRightLimit = avoidX - width * 0.15;
+
+  // Tapered ribbon polygon built from left and right banks along a refined perspective S-curve
   const steps = 36;
   const sampleCenter = (t: number): { x: number; y: number } => {
     const y = startY + (endY - startY) * t;
     const wave =
-      Math.sin(t * Math.PI * 2.35) * width * (0.04 + t * 0.095) +
-      Math.cos(t * Math.PI * 1.1) * width * 0.02;
-    const drift = (endX - startX) * t;
-    return { x: startX + drift + wave, y };
+      Math.sin(t * Math.PI * 2.15 + phase) * width * (0.018 + t * 0.044) +
+      Math.cos(t * Math.PI * 1.15) * width * 0.01;
+    const drift = -width * 0.025 * t;
+    const rawX = startX + drift + wave;
+    const x = Math.max(width * 0.08, Math.min(safeRightLimit, rawX));
+    return { x, y };
   };
 
   const leftBank: string[] = [];
@@ -533,8 +570,8 @@ function buildRiverSvg(
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const pt = sampleCenter(t);
-    // Perspective widening from narrow distant creek to gleaming valley river
-    const halfW = width * (0.0022 + Math.pow(t, 1.85) * 0.042);
+    // Graceful, refined perspective widening from distant stream to soft valley river
+    const halfW = width * (0.0018 + Math.pow(t, 1.75) * (0.016 - 0.0018));
 
     if (i === 0) {
       leftBank.push(`M ${fmt(pt.x - halfW)} ${fmt(pt.y)}`);
@@ -551,19 +588,27 @@ function buildRiverSvg(
 
   return `
     <g class="rc-alpine-river">
-      <!-- Soft river mist glow -->
-      <path d="${ribbonPath}" fill="${palette.skyHorizon}" opacity="0.22" filter="url(#rc-river-blur)" />
-      <!-- Gleaming S-curve water ribbon -->
-      <path d="${ribbonPath}" fill="url(#rc-river-grad)" opacity="0.82" />
+      <!-- Soft atmospheric valley mist around river -->
+      <path d="${ribbonPath}" fill="${palette.mistColor}" opacity="0.16" filter="url(#rc-river-blur)" />
+      <!-- Refined translucent valley river ribbon -->
+      <path d="${ribbonPath}" fill="url(#rc-river-grad)" opacity="0.62" />
       <!-- Delicate specular highlight thread -->
-      <path d="${shimmerPath}" fill="none" stroke="${palette.celestial}" stroke-width="${fmt(Math.max(1.2, width * 0.0014))}" stroke-linecap="round" opacity="0.52" />
+      <path d="${shimmerPath}" fill="none" stroke="${palette.skyHorizon}" stroke-width="${fmt(Math.max(0.9, width * 0.0009))}" stroke-linecap="round" opacity="0.34" />
     </g>
   `;
 }
 
+/**
+ * Rich 3-layer volumetric cumulus cloud builder:
+ * 1. Sunlit Crown / Top Rim Layer (celestial / skyHorizon tinted, shifted toward light)
+ * 2. Volumetric Main Body Layer (overlapping rounded cumulus puffs with gently undulating undersides)
+ * 3. Shaded Under-Belly / Depth Layer (skyMid / ridges[0] tinted with soft atmospheric depth)
+ */
 function buildCloudsSvg(
   width: number,
   height: number,
+  unit: number,
+  celestialX: number,
   rng: () => number,
   palette: ColorPalette,
   weather: SceneConfig['weather'],
@@ -571,45 +616,169 @@ function buildCloudsSvg(
 ): string {
   const cloudCount =
     weather === 'overcast' || weather === 'storm'
-      ? 9
+      ? 8
       : weather === 'rain' || weather === 'snow'
-        ? 7
+        ? 6
         : 4;
 
   const baseOpacity =
     weather === 'overcast' || weather === 'storm'
-      ? 0.42
+      ? 0.52
       : weather === 'rain'
-        ? 0.34
-        : 0.22 * (1 - nightFactor * 0.45);
+        ? 0.44
+        : 0.34 * (1 - nightFactor * 0.35);
 
   const cloudParts: string[] = [];
 
   for (let i = 0; i < cloudCount; i++) {
-    const cx = randomRange(rng, width * 0.06, width * 0.94);
-    const cy = randomRange(rng, height * 0.1, height * 0.4);
-    const cw = randomRange(rng, width * 0.13, width * 0.28);
-    const ch = randomRange(rng, height * 0.017, height * 0.04);
+    // Distribute clouds gracefully across the sky without awkward clumping
+    const bandStart = (i / cloudCount) * 0.84 + 0.06;
+    const bandEnd = ((i + 1) / cloudCount) * 0.84 + 0.08;
+    const cx = width * randomRange(rng, bandStart, bandEnd);
+    const cy = randomRange(rng, height * 0.11, height * 0.37);
+    const cw = randomRange(rng, width * 0.14, width * 0.27);
+    const ch = randomRange(rng, height * 0.032, height * 0.064);
 
-    const puff1R = ch * 1.15;
-    const puff2R = ch * 1.45;
-    const puff3R = ch * 0.95;
+    // Subtle horizontal light shift toward the sun/moon
+    const lightDir = celestialX >= cx ? 1 : -1;
+    const crownDx = lightDir * ch * 0.12;
+    const crownDy = -ch * 0.16;
 
-    const d = [
-      `M ${fmt(cx - cw * 0.5)} ${fmt(cy)}`,
-      `Q ${fmt(cx - cw * 0.42)} ${fmt(cy - puff1R)} ${fmt(cx - cw * 0.2)} ${fmt(cy - puff1R * 0.85)}`,
-      `Q ${fmt(cx - cw * 0.04)} ${fmt(cy - puff2R * 1.25)} ${fmt(cx + cw * 0.16)} ${fmt(cy - puff2R * 0.75)}`,
-      `Q ${fmt(cx + cw * 0.38)} ${fmt(cy - puff3R)} ${fmt(cx + cw * 0.5)} ${fmt(cy)}`,
-      'Z',
-    ].join(' ');
+    interface Puff {
+      x: number;
+      y: number;
+      rx: number;
+      ry: number;
+      isCrown: boolean;
+      isBelly: boolean;
+    }
 
-    const opacity = baseOpacity * randomRange(rng, 0.65, 1.15);
-    cloudParts.push(
-      `<path d="${d}" fill="${palette.mistColor}" opacity="${fmt(Math.min(0.65, opacity))}" />`,
-    );
+    const puffs: Puff[] = [];
+    const lobeCount = Math.floor(randomRange(rng, 5, 8)); // 5..7 main cumulus lobes
+
+    // Upper & mid billowing cumulus lobes with varied radii
+    for (let l = 0; l < lobeCount; l++) {
+      const t = lobeCount === 1 ? 0.5 : l / (lobeCount - 1); // 0..1 left to right
+      const bell = Math.sin(t * Math.PI); // tallest in center, tapering smoothly at flanks
+      const px = cx + (t - 0.5) * cw * 0.82 + randomRange(rng, -cw * 0.04, cw * 0.04);
+      const puffR = ch * (0.42 + bell * 0.56) * randomRange(rng, 0.86, 1.16);
+      const py = cy - bell * ch * 0.44 + randomRange(rng, -ch * 0.08, ch * 0.1);
+      const rx = puffR * randomRange(rng, 1.08, 1.38);
+      const ry = puffR * randomRange(rng, 0.82, 1.04);
+
+      puffs.push({
+        x: px,
+        y: py,
+        rx,
+        ry,
+        isCrown: bell > 0.32,
+        isBelly: false,
+      });
+    }
+
+    // Soft pillowy lower-belly puffs creating a gently undulating underside (never flat!)
+    const bellyCount = Math.max(4, lobeCount - 1);
+    for (let b = 0; b < bellyCount; b++) {
+      const t = bellyCount === 1 ? 0.5 : b / (bellyCount - 1);
+      const bell = Math.sin(t * Math.PI);
+      const px = cx + (t - 0.5) * cw * 0.78 + randomRange(rng, -cw * 0.03, cw * 0.03);
+      const undulate = Math.sin(t * Math.PI * 2.4 + i * 1.7) * ch * 0.12;
+      const py = cy + ch * (0.14 + bell * 0.08) + undulate;
+      const rx = ch * (0.58 + bell * 0.45) * randomRange(rng, 0.95, 1.25);
+      const ry = ch * (0.3 + bell * 0.2) * randomRange(rng, 0.88, 1.12);
+
+      puffs.push({
+        x: px,
+        y: py,
+        rx,
+        ry,
+        isCrown: false,
+        isBelly: true,
+      });
+    }
+
+    const opScale = randomRange(rng, 0.76, 1.14);
+    const bodyOp = Math.min(0.68, baseOpacity * opScale);
+    const crownOp = Math.min(0.62, bodyOp * (isDarkWeather(weather) ? 0.58 : 0.92));
+    const shadowOp = Math.min(0.42, bodyOp * (isDarkWeather(weather) ? 0.82 : 0.62));
+
+    // Layer 1: Sunlit Crown / Top Rim (shifted upward toward the light)
+    const crownShapes = puffs
+      .filter((p) => p.isCrown)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x + crownDx)}" cy="${fmt(p.y + crownDy)}" rx="${fmt(p.rx * 1.04)}" ry="${fmt(p.ry * 1.02)}" />`,
+      )
+      .join('');
+
+    // Layer 2: Volumetric Main Body (unified cumulus silhouette with undulating underside)
+    const bodyShapes = puffs
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x)}" cy="${fmt(p.y)}" rx="${fmt(p.rx)}" ry="${fmt(p.ry)}" />`,
+      )
+      .join('');
+
+    // Inner mid-upper sunlit highlight puffs for multi-layered volume
+    const innerHighlightShapes = puffs
+      .filter((p) => p.isCrown)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x + crownDx * 0.65)}" cy="${fmt(p.y - p.ry * 0.14)}" rx="${fmt(p.rx * 0.82)}" ry="${fmt(p.ry * 0.72)}" />`,
+      )
+      .join('');
+
+    // Layer 3: Shaded Under-Belly / Depth Layer (shifted down, soft atmospheric shadow)
+    const bellyShapes = puffs
+      .filter((p) => p.isBelly)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x - crownDx * 0.45)}" cy="${fmt(p.y + ch * 0.12)}" rx="${fmt(p.rx * 0.96)}" ry="${fmt(p.ry * 0.86)}" />`,
+      )
+      .join('');
+
+    const deepCoreShapes = puffs
+      .filter((p) => p.isBelly)
+      .map(
+        (p) =>
+          `<ellipse cx="${fmt(p.x - crownDx * 0.6)}" cy="${fmt(p.y + ch * 0.2)}" rx="${fmt(p.rx * 0.72)}" ry="${fmt(p.ry * 0.58)}" />`,
+      )
+      .join('');
+
+    cloudParts.push(`
+      <g class="rc-cloud">
+        <!-- Soft atmospheric depth shadow behind under-belly -->
+        <g fill="${palette.skyMid}" opacity="${fmt(shadowOp * 0.68)}" filter="url(#rc-cloud-soft)">
+          ${bellyShapes}
+        </g>
+        <!-- Layer 1: Sunlit Crown / Top Rim -->
+        <g fill="${nightFactor > 0.5 ? palette.skyHorizon : palette.celestial}" opacity="${fmt(crownOp)}">
+          ${crownShapes}
+        </g>
+        <!-- Layer 2: Volumetric Main Body -->
+        <g fill="${palette.mistColor}" opacity="${fmt(bodyOp)}">
+          ${bodyShapes}
+        </g>
+        <!-- Subtle inner sunlit puff highlight -->
+        <g fill="${palette.skyHorizon}" opacity="${fmt(crownOp * 0.42)}">
+          ${innerHighlightShapes}
+        </g>
+        <!-- Layer 3: Shaded Under-Belly / 3D Depth -->
+        <g fill="${palette.skyMid}" opacity="${fmt(shadowOp * 0.72)}" filter="url(#rc-cloud-soft)">
+          ${bellyShapes}
+        </g>
+        <g fill="${palette.ridges[0]}" opacity="${fmt(shadowOp * 0.45)}" filter="url(#rc-cloud-soft)">
+          ${deepCoreShapes}
+        </g>
+      </g>
+    `);
   }
 
-  return `<g class="rc-clouds">${cloudParts.join('')}</g>`;
+  return `<g class="rc-clouds" data-unit="${fmt(unit)}">${cloudParts.join('')}</g>`;
+}
+
+function isDarkWeather(weather: SceneConfig['weather']): boolean {
+  return weather === 'storm' || weather === 'overcast' || weather === 'rain';
 }
 
 function buildStarsSvg(
@@ -897,12 +1066,13 @@ export function renderWildernessSvg(
         if (config.showPowerLines) {
           ridgeSvgParts.push(
             buildPowerLinesSvg(
-              { x: bestPoint.x - 16 * unit, y: bestPoint.y - 18 * unit },
+              { x: bestPoint.x - 9.5 * unit, y: bestPoint.y - 14 * unit },
               -1,
               layer,
               width,
               unit,
               layer.color,
+              false,
             ),
           );
         }
@@ -920,12 +1090,13 @@ export function renderWildernessSvg(
       } else if (config.showPowerLines) {
         ridgeSvgParts.push(
           buildPowerLinesSvg(
-            { x: bestPoint.x, y: bestPoint.y - 68 * unit },
+            { x: bestPoint.x, y: bestPoint.y },
             -1,
             layer,
             width,
             unit,
             layer.color,
+            true,
           ),
         );
       }
@@ -936,7 +1107,9 @@ export function renderWildernessSvg(
 
     // Gleaming S-curve alpine river snaking through the mid-valley mist
     if (config.showRiver && i === riverLayerIndex) {
-      ridgeSvgParts.push(buildRiverSvg(width, height, rng, palette));
+      ridgeSvgParts.push(
+        buildRiverSvg(width, height, unit, layer, bestPoint.x, rng, palette),
+      );
     }
 
     // Crisp varied pine silhouettes on the closest 3 ridges
@@ -1074,13 +1247,17 @@ export function renderWildernessSvg(
     </linearGradient>
 
     <linearGradient id="rc-river-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="${palette.celestial}" stop-opacity="0.95" />
-      <stop offset="45%" stop-color="${palette.skyHorizon}" stop-opacity="0.85" />
-      <stop offset="100%" stop-color="${palette.mistColor}" stop-opacity="0.68" />
+      <stop offset="0%" stop-color="${palette.skyHorizon}" stop-opacity="0.82" />
+      <stop offset="50%" stop-color="${palette.mistColor}" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="${palette.skyHorizon}" stop-opacity="0.45" />
     </linearGradient>
 
     <filter id="rc-river-blur" x="-20%" y="-10%" width="140%" height="120%">
       <feGaussianBlur stdDeviation="${fmt(6 * unit)}" />
+    </filter>
+
+    <filter id="rc-cloud-soft" x="-18%" y="-25%" width="136%" height="150%">
+      <feGaussianBlur stdDeviation="${fmt(2.8 * unit)}" />
     </filter>
 
     <radialGradient id="rc-vignette" cx="50%" cy="48%" r="72%">
@@ -1113,7 +1290,7 @@ export function renderWildernessSvg(
   ${celestialSvg}
 
   <!-- Clouds -->
-  ${config.showClouds ? buildCloudsSvg(width, height, rng, palette, config.weather, nightFactor) : ''}
+  ${config.showClouds ? buildCloudsSvg(width, height, unit, celestialX, rng, palette, config.weather, nightFactor) : ''}
 
   <!-- Graceful Flock of Birds -->
   ${config.showBirds ? buildBirdsSvg(width, height, rng, birdColor, nightFactor, config.weather, birdFocusX, birdFocusY) : ''}

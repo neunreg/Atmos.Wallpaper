@@ -16,7 +16,9 @@ describe('RidgeCraft Procedural Engine', () => {
     expect(hashSeed('a')).not.toEqual(hashSeed('b'));
   });
 
-  it('generates valid, deterministic SVG markup across all 5 wallpaper styles', () => {
+  it('generates valid, deterministic SVG markup across all wallpaper styles', () => {
+    expect(WALLPAPER_STYLES.map((s) => s.id)).toEqual(['wilderness', 'horizon-lake']);
+
     for (const styleDef of WALLPAPER_STYLES) {
       const cfg = {
         ...DEFAULT_SCENE_CONFIG,
@@ -42,6 +44,9 @@ describe('RidgeCraft Procedural Engine', () => {
       showRiver: true,
     });
     expect(towerScene.svg).toContain('rc-landmark-watchtower');
+    expect(towerScene.svg).toContain('rc-power-lines');
+    expect(towerScene.svg).toContain('rc-alpine-river');
+    expect(towerScene.svg).toContain('rc-cloud');
 
     const hikerScene = generateWallpaperSvg({
       ...DEFAULT_SCENE_CONFIG,
@@ -49,6 +54,27 @@ describe('RidgeCraft Procedural Engine', () => {
       landmark: 'hiker',
     });
     expect(hikerScene.svg).toContain('rc-landmark-hiker');
+  });
+
+  it('renders grounded standalone power poles when landmark is none and showPowerLines is true', () => {
+    const poleOnlyScene = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'wilderness',
+      landmark: 'none',
+      showPowerLines: true,
+    });
+    expect(poleOnlyScene.svg).not.toContain('rc-landmark-watchtower');
+    expect(poleOnlyScene.svg).not.toContain('rc-landmark-cabin');
+    expect(poleOnlyScene.svg).toContain('rc-power-lines');
+
+    const powerLinesMatch = poleOnlyScene.svg.match(/<g class="rc-power-lines">([\s\S]*?)<\/g>/);
+    expect(powerLinesMatch).not.toBeNull();
+    const powerLinesInner = powerLinesMatch![1];
+    // Grounded starting pole + stepping poles (4 tapered <polygon> masts) and 2 catenary <path> wires
+    const poleMasts = powerLinesInner.match(/<polygon /g) ?? [];
+    const cablePaths = powerLinesInner.match(/<path /g) ?? [];
+    expect(poleMasts.length).toBeGreaterThanOrEqual(4);
+    expect(cablePaths.length).toBe(2);
   });
 
   it('smoothly transitions lighting across 24-hour time of day', () => {
@@ -78,21 +104,21 @@ describe('RidgeCraft Procedural Engine', () => {
   it('round-trips scene configuration including style & settings through URL queries', () => {
     const query = encodeSceneToQuery({
       ...DEFAULT_SCENE_CONFIG,
-      style: 'fluted-glass',
+      style: 'horizon-lake',
       seed: 'wyoming-peak-42',
       weather: 'mist',
       landmark: 'hiker',
-      fluteCount: 24,
-      softness: 0.8,
+      showRiver: true,
+      showBoat: false,
       hueShift: 35,
     });
     const decoded = decodeSceneFromQuery(`?${query}`);
-    expect(decoded.style).toBe('fluted-glass');
+    expect(decoded.style).toBe('horizon-lake');
     expect(decoded.seed).toBe('wyoming-peak-42');
     expect(decoded.weather).toBe('mist');
     expect(decoded.landmark).toBe('hiker');
-    expect(decoded.fluteCount).toBe(24);
-    expect(decoded.softness).toBe(0.8);
+    expect(decoded.showRiver).toBe(true);
+    expect(decoded.showBoat).toBe(false);
     expect(decoded.hueShift).toBe(35);
   });
 });
