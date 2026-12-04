@@ -38,12 +38,42 @@ npm test
 npm run build
 ```
 
-## Architecture & Phase 2 Desktop App Roadmap
+## Desktop App (Windows System Tray)
 
-RidgeCraft's procedural engine (`src/engine/`) is pure, zero-DOM TypeScript so it runs identically in the browser, Node/Vitest, and a future **Tauri** desktop wrapper.
+RidgeCraft also ships as a lightweight native **Windows Desktop App** (Tauri) with standalone **NSIS `.exe`** and **`.msi`** installers:
 
-- [x] **Phase 1 (Current):** Web Studio, live time-of-day & Open-Meteo weather sync, 4K/ultrawide PNG & SVG export, Windows PowerShell auto-apply helper, GitHub Actions CI + Pages deploy.
-- [ ] **Phase 2:** Native Windows system-tray app via Tauri (`tauri-plugin-autostart` + native `SystemParametersInfoW` wallpaper updates every hour).
+- **Quiet System Tray** — Closing the window minimizes RidgeCraft quietly to the Windows system tray (right-click the tray icon to reopen, refresh now, or quit).
+- **1-Click Native Desktop Apply** — Renders and applies your wallpaper directly to Windows via native `SystemParametersInfoW` with zero PowerShell popups.
+- **Live Time & Weather Auto-Refresh** — Periodically updates lighting and local weather in the background while preserving your exact **world seed**, **color palette**, and scene customizations.
+- **Zero Disk Clutter** — Automatically deletes the previous wallpaper PNG on every refresh using a clean 2-slot ping-pong file swap.
+- **Launch at Windows Startup** — Optional autostart toggle so your living landscape resumes automatically on login.
+
+### Running & Building the Desktop App
+
+```bash
+# Run the native desktop app in development mode
+npm run desktop:dev
+
+# Build standalone Windows installers (.exe NSIS and .msi)
+npm run desktop:build
+```
+
+### Automated GitHub Releases
+
+Pushing a version tag (e.g. `v0.2.0`) automatically triggers `.github/workflows/release.yml` on `windows-latest` to build and attach the standalone `.exe` and `.msi` installers to a new GitHub Release:
+
+```bash
+git tag v0.2.0 && git push --tags
+```
+
+You can also trigger a release build manually from the GitHub **Actions** tab via `workflow_dispatch`.
+
+## Architecture & Roadmap
+
+RidgeCraft's procedural engine (`src/engine/`) is pure, zero-DOM TypeScript so it runs identically in the browser, Node/Vitest, and the native **Tauri** desktop app.
+
+- [x] **Phase 1:** Web Studio, live time-of-day & Open-Meteo weather sync, 4K/ultrawide PNG & SVG export, Windows PowerShell auto-apply helper, GitHub Actions CI + Pages deploy.
+- [x] **Phase 2:** Native Windows system-tray desktop app via Tauri (`tauri-plugin-autostart`, native `SystemParametersInfoW` apply, live background time & weather refresh, 2-slot ping-pong cleanup, automated `.exe`/`.msi` GitHub Releases).
 - [ ] **Phase 3:** Custom palette editor, multi-monitor split export, and animated WebM/Wallpaper Engine export.
 
 ## Contributing

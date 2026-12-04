@@ -1,0 +1,375 @@
+use std::fs;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+use tauri::{
+    menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Emitter, Manager, WindowEvent,
+};
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TrayState {
+    last_slot: Option<String>,
+    active_wallpaper: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopInfo {
+    pub data_dir: String,
+    pub active_wallpaper: Option<String>,
+    pub autostart: bool,
+}
+
+fn ridgecraft_data_dir() -> Result<PathBuf, String> {
+    let base = dirs::data_local_dir()
+        .ok_or_else(|| "Unable to resolve local application data directory".to_string())?;
+    let dir = base.join("RidgeCraft");
+    fs::create_dir_all(&dir)
+        .map_err(|e| format!("Failed to create RidgeCraft data directory: {e}"))?;
+    Ok(dir)
+}
+
+fn state_file_path(data_dir: &PathBuf) -> PathBuf {
+    data_dir.join("tray-state.json")
+}
+
+fn load_tray_state(data_dir: &PathBuf) -> TrayState {
+    let path = state_file_path(data_dir);
+    fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<TrayState>(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn save_tray_state(data_dir: &PathBuf, state: &TrayState) -> Result<(), String> {
+    let path = state_file_path(data_dir);
+    let json = serde_json::to_string_pretty(state)
+        .map_err(|e| format!("Failed to serialize tray state: {e}"))?;
+    fs::write(&path, json).map_err(|e| format!("Failed to write tray state: {e}"))
+}
+
+fn render_svg_to_png(svg: &str, width: u32, height: u32) -> Result<Vec<u8>, String> {
+    if width == 0 || height == 0 {
+        return Err("Wallpaper width and height must be greater than zero".to_string());
+    }
+
+    let options = resvg::usvg::Options::default();
+    let tree = resvg::usvg::Tree::from_str(svg, &options)
+        .map_err(|e| format!("Failed to parse SVG: {e}"))?;
+
+    let mut pixmap = tiny_skia::Pixmap::new(width, height)
+        .ok_or_else(|| format!("Failed to allocate {width}x{height} pixel buffer"))?;
+
+    let svg_size = tree.size();
+    let sx = width as f32 / svg_size.width().max(1.0);
+    let sy = height as f32 / svg_size.height().max(1.0);
+    let transform = tiny_skia::Transform::from_scale(sx, sy);
+
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+
+    pixmap
+        .encode_png()
+        .map_err(|e| format!("Failed to encode wallpaper PNG: {e}"))
+}
+
+#[cfg(windows)]
+fn encode_wide_null(s: &str) -> Vec<u16> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+}
+
+#[cfg(windows)]
+fn set_windows_wallpaper(path: &PathBuf) -> Result<(), String> {
+    use std::ffi::c_void;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETDESKWALLPAPER,
+    };
+
+    let path_str = path.to_string_lossy();
+    let wide_path = encode_wide_null(&path_str);
+
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER,
+            0,
+            wide_path.as_ptr() as *mut c_void,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        )
+    };
+
+    if ok == 0 {
+        return Err("Windows SystemParametersInfoW failed to apply desktop wallpaper".to_string());
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn set_windows_wallpaper(_path: &PathBuf) -> Result<(), String> {
+    Ok(())
+}
+
+#[tauri::command]
+fn apply_wallpaper_svg(svg: String, width: u32, height: u32) -> Result<String, String> {
+    let png_bytes = render_svg_to_png(&svg, width, height)?;
+    let data_dir = ridgecraft_data_dir()?;
+    let mut state = load_tray_state(&data_dir);
+
+    let (next_slot, next_file, prev_file) = match state.last_slot.as_deref() {
+        Some("a") => ("b", "wallpaper-b.png", "wallpaper-a.png"),
+        _ => ("a", "wallpaper-a.png", "wallpaper-b.png"),
+    };
+
+    let next_path = data_dir.join(next_file);
+    let prev_path = data_dir.join(prev_file);
+
+    fs::write(&next_path, &png_bytes)
+        .map_err(|e| format!("Failed to save wallpaper PNG: {e}"))?;
+
+    set_windows_wallpaper(&next_path)?;
+
+    let _ = fs::remove_file(&prev_path);
+
+    let next_path_str = next_path.to_string_lossy().into_owned();
+    state.last_slot = Some(next_slot.to_string());
+    state.active_wallpaper = Some(next_path_str.clone());
+    save_tray_state(&data_dir, &state)?;
+
+    Ok(next_path_str)
+}
+
+#[cfg(windows)]
+const RUN_SUBKEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+#[cfg(windows)]
+const RUN_VALUE_NAME: &str = "RidgeCraft";
+
+#[cfg(windows)]
+fn get_autostart_impl() -> Result<bool, String> {
+    use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ,
+    };
+
+    let subkey = encode_wide_null(RUN_SUBKEY);
+    let value_name = encode_wide_null(RUN_VALUE_NAME);
+    let mut hkey: HKEY = std::ptr::null_mut();
+
+    let open_status = unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            0,
+            KEY_READ,
+            &mut hkey,
+        )
+    };
+
+    if open_status != ERROR_SUCCESS {
+        if open_status == ERROR_FILE_NOT_FOUND {
+            return Ok(false);
+        }
+        return Err(format!("Failed to open Windows Run registry key (code {open_status})"));
+    }
+
+    let query_status = unsafe {
+        RegQueryValueExW(
+            hkey,
+            value_name.as_ptr(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+
+    unsafe {
+        RegCloseKey(hkey);
+    }
+
+    match query_status {
+        ERROR_SUCCESS => Ok(true),
+        ERROR_FILE_NOT_FOUND => Ok(false),
+        code => Err(format!("Failed to query RidgeCraft autostart value (code {code})")),
+    }
+}
+
+#[cfg(not(windows))]
+fn get_autostart_impl() -> Result<bool, String> {
+    Ok(false)
+}
+
+#[cfg(windows)]
+fn set_autostart_impl(enabled: bool) -> Result<bool, String> {
+    use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
+        KEY_SET_VALUE, REG_SZ,
+    };
+
+    let subkey = encode_wide_null(RUN_SUBKEY);
+    let value_name = encode_wide_null(RUN_VALUE_NAME);
+    let mut hkey: HKEY = std::ptr::null_mut();
+
+    let open_status = unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            0,
+            KEY_SET_VALUE,
+            &mut hkey,
+        )
+    };
+
+    if open_status != ERROR_SUCCESS {
+        return Err(format!(
+            "Failed to open Windows Run registry key for writing (code {open_status})"
+        ));
+    }
+
+    let result = if enabled {
+        let exe_path = std::env::current_exe()
+            .map_err(|e| format!("Failed to resolve RidgeCraft executable path: {e}"))?;
+        let quoted_cmd = format!("\"{}\"", exe_path.display());
+        let wide_cmd = encode_wide_null(&quoted_cmd);
+        let byte_len = (wide_cmd.len() * std::mem::size_of::<u16>()) as u32;
+
+        let status = unsafe {
+            RegSetValueExW(
+                hkey,
+                value_name.as_ptr(),
+                0,
+                REG_SZ,
+                wide_cmd.as_ptr() as *const u8,
+                byte_len,
+            )
+        };
+        if status == ERROR_SUCCESS {
+            Ok(true)
+        } else {
+            Err(format!("Failed to enable autostart in Windows Registry (code {status})"))
+        }
+    } else {
+        let status = unsafe { RegDeleteValueW(hkey, value_name.as_ptr()) };
+        if status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND {
+            Ok(false)
+        } else {
+            Err(format!("Failed to disable autostart in Windows Registry (code {status})"))
+        }
+    };
+
+    unsafe {
+        RegCloseKey(hkey);
+    }
+
+    result
+}
+
+#[cfg(not(windows))]
+fn set_autostart_impl(_enabled: bool) -> Result<bool, String> {
+    Ok(false)
+}
+
+#[tauri::command]
+fn get_autostart() -> Result<bool, String> {
+    get_autostart_impl()
+}
+
+#[tauri::command]
+fn set_autostart(enabled: bool) -> Result<bool, String> {
+    set_autostart_impl(enabled)
+}
+
+#[tauri::command]
+fn get_desktop_info() -> Result<DesktopInfo, String> {
+    let data_dir = ridgecraft_data_dir()?;
+    let state = load_tray_state(&data_dir);
+    let active_wallpaper = state
+        .active_wallpaper
+        .filter(|p| PathBuf::from(p).exists())
+        .or_else(|| {
+            ["wallpaper-a.png", "wallpaper-b.png"]
+                .iter()
+                .map(|name| data_dir.join(name))
+                .find(|p| p.exists())
+                .map(|p| p.to_string_lossy().into_owned())
+        });
+    let autostart = get_autostart_impl()?;
+
+    Ok(DesktopInfo {
+        data_dir: data_dir.to_string_lossy().into_owned(),
+        active_wallpaper,
+        autostart,
+    })
+}
+
+fn show_and_focus_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let open_item = MenuItemBuilder::with_id("open", "Open RidgeCraft Studio").build(app)?;
+            let apply_item = MenuItemBuilder::with_id("apply", "Apply Wallpaper Now").build(app)?;
+            let separator = PredefinedMenuItem::separator(app)?;
+            let quit_item = MenuItemBuilder::with_id("quit", "Quit RidgeCraft").build(app)?;
+
+            let menu = MenuBuilder::new(app)
+                .items(&[&open_item, &apply_item, &separator, &quit_item])
+                .build()?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("RidgeCraft — Live Wallpaper Studio")
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "open" => show_and_focus_main(app),
+                    "apply" => {
+                        let _ = app.emit("tray-apply-now", ());
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_and_focus_main(tray.app_handle());
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon().cloned() {
+                tray_builder = tray_builder.icon(icon);
+            }
+
+            tray_builder.build(app)?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            apply_wallpaper_svg,
+            get_autostart,
+            set_autostart,
+            get_desktop_info,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running RidgeCraft");
+}

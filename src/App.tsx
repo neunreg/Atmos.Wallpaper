@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   Check,
   Eye,
   Link2,
+  Loader2,
   Monitor,
+  MonitorCheck,
   Mountain,
   PanelRightClose,
   PanelRightOpen,
@@ -13,10 +15,18 @@ import {
 import { FavoritesDrawer } from './components/FavoritesDrawer';
 import { StudioSidebar } from './components/StudioSidebar';
 import { WallpaperCanvas } from './components/WallpaperCanvas';
-import { WindowsHelperModal } from './components/WindowsHelperModal';
+import {
+  WindowsHelperModal,
+  type DesktopRefreshPatch,
+} from './components/WindowsHelperModal';
 import { generateWallpaperSvg } from './engine/generator';
 import { formatTimeOfDay, getTimePhaseLabel } from './engine/palettes';
 import { generateRandomSeed } from './engine/prng';
+import {
+  applyWallpaperDesktop,
+  isDesktopApp,
+  onTrayApplyNow,
+} from './services/desktop';
 import {
   fetchWeatherByCity,
   fetchWeatherByCoords,
@@ -32,6 +42,20 @@ import {
 } from './utils/export';
 
 const FAVORITES_KEY = 'ridgecraft.favorites.v1';
+const CONFIG_KEY = 'ridgecraft.config.v1';
+const DESKTOP_SETTINGS_KEY = 'ridgecraft.desktopSettings.v1';
+
+interface DesktopRefreshSettings {
+  autoRefreshEnabled: boolean;
+  autoRefreshMinutes: number;
+  weatherCity: string;
+}
+
+const DEFAULT_DESKTOP_SETTINGS: DesktopRefreshSettings = {
+  autoRefreshEnabled: false,
+  autoRefreshMinutes: 20,
+  weatherCity: '',
+};
 
 function getCurrentLocalHour(): number {
   const now = new Date();
@@ -49,10 +73,53 @@ function loadFavorites(): SavedScene[] {
   }
 }
 
+function loadSavedConfig(): Partial<SceneConfig> {
+  try {
+    const raw = localStorage.getItem(CONFIG_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<SceneConfig>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function loadDesktopSettings(): DesktopRefreshSettings {
+  try {
+    const raw = localStorage.getItem(DESKTOP_SETTINGS_KEY);
+    if (!raw) return DEFAULT_DESKTOP_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<DesktopRefreshSettings>;
+    return {
+      autoRefreshEnabled:
+        typeof parsed.autoRefreshEnabled === 'boolean'
+          ? parsed.autoRefreshEnabled
+          : DEFAULT_DESKTOP_SETTINGS.autoRefreshEnabled,
+      autoRefreshMinutes:
+        typeof parsed.autoRefreshMinutes === 'number' &&
+        Number.isFinite(parsed.autoRefreshMinutes) &&
+        parsed.autoRefreshMinutes >= 1
+          ? parsed.autoRefreshMinutes
+          : DEFAULT_DESKTOP_SETTINGS.autoRefreshMinutes,
+      weatherCity:
+        typeof parsed.weatherCity === 'string'
+          ? parsed.weatherCity
+          : DEFAULT_DESKTOP_SETTINGS.weatherCity,
+    };
+  } catch {
+    return DEFAULT_DESKTOP_SETTINGS;
+  }
+}
+
 export function App() {
-  const [config, setConfig] = useState<SceneConfig>(() =>
-    mergeWithDefaultConfig(decodeSceneFromQuery(window.location.search)),
-  );
+  const isDesktop = useMemo(() => isDesktopApp(), []);
+
+  const [config, setConfig] = useState<SceneConfig>(() => {
+    const saved = loadSavedConfig();
+    const fromQuery = decodeSceneFromQuery(window.location.search);
+    return mergeWithDefaultConfig({ ...saved, ...fromQuery });
+  });
+  const [desktopSettings, setDesktopSettings] =
+    useState<DesktopRefreshSettings>(loadDesktopSettings);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [zenMode, setZenMode] = useState(false);
   const [windowsModalOpen, setWindowsModalOpen] = useState(false);
@@ -60,12 +127,42 @@ export function App() {
   const [favorites, setFavorites] = useState<SavedScene[]>(loadFavorites);
 
   const [isExporting, setIsExporting] = useState(false);
+  const [isApplying, setIsApplying] = useState(false);
+  const [justApplied, setJustApplied] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
 
   const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+
+  const configRef = useRef(config);
+  configRef.current = config;
+
+  const desktopSettingsRef = useRef(desktopSettings);
+  desktopSettingsRef.current = desktopSettings;
+
+  const appliedTimerRef = useRef<number | null>(null);
+
+  const flashApplied = useCallback(() => {
+    setJustApplied(true);
+    if (appliedTimerRef.current !== null) {
+      window.clearTimeout(appliedTimerRef.current);
+    }
+    appliedTimerRef.current = window.setTimeout(() => {
+      setJustApplied(false);
+      appliedTimerRef.current = null;
+    }, 2500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (appliedTimerRef.current !== null) {
+        window.clearTimeout(appliedTimerRef.current);
+      }
+    };
+  }, []);
 
   // Sync system clock when liveTimeSync is enabled
   useEffect(() => {
@@ -79,6 +176,24 @@ export function App() {
     const timer = window.setInterval(updateClock, 30_000);
     return () => window.clearInterval(timer);
   }, [config.liveTimeSync]);
+
+  // Persist current scene config to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [config]);
+
+  // Persist desktop auto-refresh settings to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(DESKTOP_SETTINGS_KEY, JSON.stringify(desktopSettings));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [desktopSettings]);
 
   // Persist favorites to localStorage
   useEffect(() => {
@@ -101,9 +216,100 @@ export function App() {
     setConfig((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  const handleUpdateDesktopSettings = useCallback((patch: DesktopRefreshPatch) => {
+    setDesktopSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
   const handleRandomize = useCallback(() => {
     setConfig((prev) => ({ ...prev, seed: generateRandomSeed() }));
   }, []);
+
+  const handleApplyDesktop = useCallback(async () => {
+    if (!isDesktop) return;
+    setIsApplying(true);
+    setApplyError(null);
+    try {
+      await applyWallpaperDesktop(wallpaper.svg, wallpaper.width, wallpaper.height);
+      flashApplied();
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : 'Unable to apply wallpaper.');
+    } finally {
+      setIsApplying(false);
+    }
+  }, [isDesktop, wallpaper.svg, wallpaper.width, wallpaper.height, flashApplied]);
+
+  const refreshAndApplyDesktop = useCallback(async () => {
+    if (!isDesktop) return;
+    setIsApplying(true);
+    setApplyError(null);
+    try {
+      const current = configRef.current;
+      const city = desktopSettingsRef.current.weatherCity.trim();
+      let nextWeather = current.weather;
+
+      if (city) {
+        try {
+          const data = await fetchWeatherByCity(city);
+          setLiveWeather(data);
+          nextWeather = data.condition;
+        } catch {
+          // Keep existing weather condition on offline/network errors
+        }
+      }
+
+      const nextConfig: SceneConfig = {
+        ...current,
+        timeOfDay: getCurrentLocalHour(),
+        weather: nextWeather,
+      };
+      setConfig(nextConfig);
+
+      const rendered = generateWallpaperSvg(nextConfig);
+      await applyWallpaperDesktop(rendered.svg, rendered.width, rendered.height);
+      flashApplied();
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : 'Unable to apply wallpaper.');
+    } finally {
+      setIsApplying(false);
+    }
+  }, [isDesktop, flashApplied]);
+
+  // Listen for "Apply Wallpaper Now" from Windows system tray
+  useEffect(() => {
+    if (!isDesktop) return;
+    let cancelled = false;
+    let unlisten: (() => void) | null = null;
+
+    void onTrayApplyNow(() => {
+      void refreshAndApplyDesktop();
+    }).then((fn) => {
+      if (cancelled) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [isDesktop, refreshAndApplyDesktop]);
+
+  // Lightweight background auto-refresh interval in Desktop App mode
+  useEffect(() => {
+    if (!isDesktop || !desktopSettings.autoRefreshEnabled) return;
+    const intervalMs = Math.max(1, desktopSettings.autoRefreshMinutes) * 60_000;
+    const timer = window.setInterval(() => {
+      void refreshAndApplyDesktop();
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [
+    isDesktop,
+    desktopSettings.autoRefreshEnabled,
+    desktopSettings.autoRefreshMinutes,
+    refreshAndApplyDesktop,
+  ]);
 
   const handleDownloadPng = useCallback(async () => {
     setIsExporting(true);
@@ -165,6 +371,7 @@ export function App() {
       const data = await fetchWeatherByCity(city);
       setLiveWeather(data);
       setConfig((prev) => ({ ...prev, weather: data.condition }));
+      setDesktopSettings((prev) => ({ ...prev, weatherCity: data.locationName || city.trim() }));
     } catch (err) {
       setWeatherError(err instanceof Error ? err.message : 'Unable to fetch city weather.');
     } finally {
@@ -201,7 +408,7 @@ export function App() {
         onExitZen={() => setZenMode(false)}
       />
 
-      {/* Top-Left Floating Brand Pill */}
+      {/* Top-Left Floating Brand Pill + Desktop Apply Toast */}
       {!zenMode && (
         <header className="pointer-events-none fixed top-4 left-4 z-20 flex flex-wrap items-center gap-2">
           <div className="acrylic-pill pointer-events-auto flex items-center gap-3 rounded-full px-4 py-2.5">
@@ -213,6 +420,19 @@ export function App() {
               {formatTimeOfDay(config.timeOfDay)} · {config.weather}
             </span>
           </div>
+
+          {isDesktop && justApplied && (
+            <div className="acrylic-pill pointer-events-auto flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200">
+              <Check className="h-3.5 w-3.5 text-emerald-300" />
+              Applied to Desktop!
+            </div>
+          )}
+
+          {isDesktop && applyError && (
+            <div className="acrylic-pill pointer-events-auto flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-500/20 px-3.5 py-2 text-xs font-medium text-rose-200">
+              {applyError}
+            </div>
+          )}
         </header>
       )}
 
@@ -230,6 +450,28 @@ export function App() {
             <Shuffle className="h-4 w-4" />
             Roll
           </button>
+
+          {isDesktop && (
+            <button
+              onClick={() => void handleApplyDesktop()}
+              disabled={isApplying}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                justApplied
+                  ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
+                  : 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30'
+              }`}
+              title="Apply current wallpaper to Windows desktop"
+            >
+              {isApplying ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : justApplied ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <MonitorCheck className="h-4 w-4" />
+              )}
+              {isApplying ? 'Applying...' : justApplied ? 'Applied!' : 'Apply to Desktop'}
+            </button>
+          )}
 
           <button
             onClick={handleSaveFavorite}
@@ -273,10 +515,14 @@ export function App() {
           <button
             onClick={() => setWindowsModalOpen(true)}
             className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-amber-200"
-            title="Windows Auto-Apply & Daily Rotation"
+            title={
+              isDesktop
+                ? 'Desktop & System Tray Settings'
+                : 'Windows Auto-Apply & Daily Rotation'
+            }
           >
             <Monitor className="h-4 w-4" />
-            <span className="hidden sm:inline">Windows</span>
+            <span className="hidden sm:inline">{isDesktop ? 'Tray & Auto' : 'Windows'}</span>
           </button>
 
           <button
@@ -320,16 +566,28 @@ export function App() {
           weatherError={weatherError}
           onSyncGpsWeather={handleSyncGpsWeather}
           onSearchCityWeather={handleSearchCityWeather}
+          isDesktop={isDesktop}
+          isApplying={isApplying}
+          justApplied={justApplied}
+          onApplyDesktop={handleApplyDesktop}
         />
       )}
 
-      {/* Windows Auto-Apply Modal */}
+      {/* Windows Auto-Apply / Desktop & System Tray Modal */}
       <WindowsHelperModal
         isOpen={windowsModalOpen}
         onClose={() => setWindowsModalOpen(false)}
         onDownloadCurrentPng={handleDownloadPng}
         config={config}
         liveWeather={liveWeather}
+        onApplyDesktop={handleApplyDesktop}
+        isApplyingDesktop={isApplying}
+        justAppliedDesktop={justApplied}
+        applyDesktopError={applyError}
+        autoRefreshEnabled={desktopSettings.autoRefreshEnabled}
+        autoRefreshMinutes={desktopSettings.autoRefreshMinutes}
+        weatherCity={desktopSettings.weatherCity}
+        onUpdateDesktopSettings={handleUpdateDesktopSettings}
       />
 
       {/* Saved Favorites Drawer */}

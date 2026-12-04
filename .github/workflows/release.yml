@@ -1,0 +1,54 @@
+name: Release Desktop App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build Windows Installers (NSIS & MSI)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Tauri installers & publish GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'RidgeCraft v__VERSION__'
+          releaseBody: |
+            ## RidgeCraft Desktop App (Windows)
+
+            Download and run either standalone installer below:
+            - **NSIS Setup (`.exe`)** — Recommended quick installer for Windows
+            - **Windows Installer (`.msi`)** — Standard MSI package
+
+            Closes quietly to the Windows system tray, applies your live Firewatch wallpaper natively in 1 click, and auto-refreshes time-of-day & local weather while keeping your exact seed and color palette.
+          releaseDraft: false
+          prerelease: false

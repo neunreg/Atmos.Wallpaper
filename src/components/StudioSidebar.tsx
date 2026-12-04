@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Check,
   Clock,
   Cloud,
   CloudFog,
@@ -12,6 +13,7 @@ import {
   Loader2,
   MapPin,
   Monitor,
+  MonitorCheck,
   Palette,
   Search,
   Shuffle,
@@ -48,6 +50,10 @@ interface StudioSidebarProps {
   weatherError: string | null;
   onSyncGpsWeather: () => Promise<void>;
   onSearchCityWeather: (city: string) => Promise<void>;
+  isDesktop?: boolean;
+  isApplying?: boolean;
+  justApplied?: boolean;
+  onApplyDesktop?: () => Promise<void>;
 }
 
 type StudioTab = 'styles' | 'atmosphere' | 'palette' | 'export';
@@ -125,6 +131,10 @@ export function StudioSidebar({
   weatherError,
   onSyncGpsWeather,
   onSearchCityWeather,
+  isDesktop = false,
+  isApplying = false,
+  justApplied = false,
+  onApplyDesktop,
 }: StudioSidebarProps) {
   const [activeTab, setActiveTab] = useState<StudioTab>('styles');
   const [cityInput, setCityInput] = useState('');
@@ -725,7 +735,9 @@ export function StudioSidebar({
                 className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/35 bg-amber-500/12 py-3 text-sm font-medium text-amber-200 transition hover:bg-amber-500/22"
               >
                 <Monitor className="h-4 w-4" />
-                Windows Auto-Apply & Daily Rotation
+                {isDesktop
+                  ? 'Desktop & System Tray Settings'
+                  : 'Windows Auto-Apply & Daily Rotation'}
               </button>
             </section>
           </>
@@ -743,18 +755,39 @@ export function StudioSidebar({
             <Shuffle className="h-4 w-4" />
             New
           </button>
-          <button
-            onClick={() => void onDownloadPng()}
-            disabled={isExporting}
-            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
-          >
-            {isExporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
-            Export PNG
-          </button>
+          {isDesktop && onApplyDesktop ? (
+            <button
+              onClick={() => void onApplyDesktop()}
+              disabled={isApplying}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                justApplied
+                  ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
+                  : 'bg-amber-500 text-zinc-950 hover:bg-amber-400'
+              }`}
+            >
+              {isApplying ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : justApplied ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <MonitorCheck className="h-4 w-4" />
+              )}
+              {isApplying ? 'Applying...' : justApplied ? 'Applied!' : 'Apply to Desktop'}
+            </button>
+          ) : (
+            <button
+              onClick={() => void onDownloadPng()}
+              disabled={isExporting}
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+            >
+              {isExporting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              Export PNG
+            </button>
+          )}
         </div>
       </div>
     </aside>

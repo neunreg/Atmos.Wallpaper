@@ -8,13 +8,29 @@ import {
   Download,
   FileJson,
   HardDrive,
+  Loader2,
   Monitor,
+  MonitorCheck,
+  Power,
+  RefreshCw,
   Terminal,
   X,
 } from 'lucide-react';
+import {
+  getDesktopInfo,
+  isDesktopApp,
+  setDesktopAutostart,
+  type DesktopInfo,
+} from '../services/desktop';
 import type { LiveWeatherData, SceneConfig } from '../types/scene';
 import { DEFAULT_SCENE_CONFIG } from '../types/scene';
 import { downloadTextFile } from '../utils/export';
+
+export interface DesktopRefreshPatch {
+  autoRefreshEnabled?: boolean;
+  autoRefreshMinutes?: number;
+  weatherCity?: string;
+}
 
 interface WindowsHelperModalProps {
   isOpen: boolean;
@@ -22,7 +38,17 @@ interface WindowsHelperModalProps {
   onDownloadCurrentPng: () => Promise<void>;
   config?: SceneConfig;
   liveWeather?: LiveWeatherData | null;
+  onApplyDesktop?: () => Promise<void>;
+  isApplyingDesktop?: boolean;
+  justAppliedDesktop?: boolean;
+  applyDesktopError?: string | null;
+  autoRefreshEnabled?: boolean;
+  autoRefreshMinutes?: number;
+  weatherCity?: string;
+  onUpdateDesktopSettings?: (patch: DesktopRefreshPatch) => void;
 }
+
+const REFRESH_INTERVAL_OPTIONS = [15, 20, 30, 60] as const;
 
 export function WindowsHelperModal({
   isOpen,
@@ -30,12 +56,29 @@ export function WindowsHelperModal({
   onDownloadCurrentPng,
   config,
   liveWeather,
+  onApplyDesktop,
+  isApplyingDesktop = false,
+  justAppliedDesktop = false,
+  applyDesktopError = null,
+  autoRefreshEnabled = false,
+  autoRefreshMinutes = 20,
+  weatherCity = '',
+  onUpdateDesktopSettings,
 }: WindowsHelperModalProps) {
+  const isDesktop = isDesktopApp();
+
+  // Web mode state
   const [cityOverride, setCityOverride] = useState(liveWeather?.locationName ?? '');
   const [syncTime, setSyncTime] = useState(true);
   const [syncWeather, setSyncWeather] = useState(true);
   const [copiedId, setCopiedId] = useState<'test' | 'install' | 'path' | null>(null);
   const [downloadedConfig, setDownloadedConfig] = useState(false);
+
+  // Desktop mode state
+  const [desktopInfo, setDesktopInfo] = useState<DesktopInfo | null>(null);
+  const [infoLoading, setInfoLoading] = useState(false);
+  const [autostartBusy, setAutostartBusy] = useState(false);
+  const [autostartError, setAutostartError] = useState<string | null>(null);
 
   useEffect(() => {
     if (liveWeather?.locationName) {
@@ -43,9 +86,282 @@ export function WindowsHelperModal({
     }
   }, [liveWeather?.locationName]);
 
+  useEffect(() => {
+    if (!isOpen || !isDesktop) return;
+    let active = true;
+    setInfoLoading(true);
+    setAutostartError(null);
+    void getDesktopInfo()
+      .then((info) => {
+        if (active) setDesktopInfo(info);
+      })
+      .catch(() => {
+        if (active) setDesktopInfo(null);
+      })
+      .finally(() => {
+        if (active) setInfoLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, isDesktop, justAppliedDesktop]);
+
   if (!isOpen) return null;
 
   const activeConfig = config ?? DEFAULT_SCENE_CONFIG;
+
+  const handleToggleAutostart = async () => {
+    if (!desktopInfo || autostartBusy) return;
+    const next = !desktopInfo.autostart;
+    setAutostartBusy(true);
+    setAutostartError(null);
+    try {
+      const confirmed = await setDesktopAutostart(next);
+      setDesktopInfo((prev) => (prev ? { ...prev, autostart: confirmed } : prev));
+    } catch (err) {
+      setAutostartError(
+        err instanceof Error ? err.message : 'Unable to update Windows startup setting.',
+      );
+    } finally {
+      setAutostartBusy(false);
+    }
+  };
+
+  if (isDesktop) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+        onClick={onClose}
+      >
+        <div
+          className="acrylic-panel relative w-full max-w-2xl overflow-hidden rounded-3xl text-zinc-100"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-white/12 px-6 py-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/18 text-amber-300 ring-1 ring-amber-400/30">
+                <MonitorCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-white">
+                    Desktop &amp; System Tray Settings
+                  </h2>
+                  <span className="rounded-full bg-emerald-500/18 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
+                    1 image on disk · old PNGs auto-deleted
+                  </span>
+                </div>
+                <p className="text-sm text-zinc-300/80">
+                  Native Windows wallpaper engine with live time &amp; weather background refresh
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="max-h-[76vh] space-y-4 overflow-y-auto px-6 py-5">
+            {/* 1-Click Apply Wallpaper Now */}
+            <div className="acrylic-surface space-y-3 rounded-2xl p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-white">Apply Current Wallpaper</div>
+                  <p className="mt-0.5 text-xs text-zinc-300/80">
+                    Renders seed{' '}
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 text-amber-200">
+                      {activeConfig.seed}
+                    </code>{' '}
+                    ({activeConfig.paletteId}) and sets your Windows desktop immediately.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void onApplyDesktop?.()}
+                  disabled={isApplyingDesktop || !onApplyDesktop}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                    justAppliedDesktop
+                      ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
+                      : 'bg-amber-500 text-zinc-950 hover:bg-amber-400'
+                  }`}
+                >
+                  {isApplyingDesktop ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : justAppliedDesktop ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <MonitorCheck className="h-4 w-4" />
+                  )}
+                  {isApplyingDesktop
+                    ? 'Applying...'
+                    : justAppliedDesktop
+                      ? 'Applied!'
+                      : 'Apply Wallpaper Now'}
+                </button>
+              </div>
+
+              {applyDesktopError && (
+                <p className="text-xs text-rose-300">{applyDesktopError}</p>
+              )}
+
+              <div className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-xs text-zinc-300">
+                <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-zinc-200">Active Wallpaper File</div>
+                  <div className="mt-0.5 truncate font-mono text-zinc-400">
+                    {infoLoading
+                      ? 'Loading desktop info...'
+                      : desktopInfo?.activeWallpaper ??
+                        'Not applied yet — click Apply Wallpaper Now'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Background Live Auto-Refresh */}
+            <div className="acrylic-surface space-y-4 rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                  <div>
+                    <div className="text-sm font-semibold text-white">
+                      Background Live Auto-Refresh
+                    </div>
+                    <p className="text-xs text-zinc-300/80">
+                      Automatically updates time of day &amp; weather on a schedule while keeping
+                      your exact seed &amp; palette.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoRefreshEnabled}
+                  onClick={() =>
+                    onUpdateDesktopSettings?.({ autoRefreshEnabled: !autoRefreshEnabled })
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                    autoRefreshEnabled
+                      ? 'border-amber-400/60 bg-amber-500/85'
+                      : 'border-white/15 bg-white/10'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                      autoRefreshEnabled ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+                    <Clock className="h-3.5 w-3.5 text-amber-300" />
+                    Refresh Interval
+                  </span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {REFRESH_INTERVAL_OPTIONS.map((mins) => {
+                      const selected = autoRefreshMinutes === mins;
+                      return (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() =>
+                            onUpdateDesktopSettings?.({ autoRefreshMinutes: mins })
+                          }
+                          className={`rounded-xl border py-2 text-xs font-semibold transition ${
+                            selected
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {mins} min
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="block space-y-1.5">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+                    <CloudSun className="h-3.5 w-3.5 text-amber-300" />
+                    Saved Weather City (optional)
+                  </span>
+                  <input
+                    type="text"
+                    value={weatherCity}
+                    onChange={(e) =>
+                      onUpdateDesktopSettings?.({ weatherCity: e.target.value })
+                    }
+                    placeholder="e.g. Seattle, Zurich, Tokyo"
+                    className="w-full rounded-xl border border-white/12 bg-black/35 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Launch at Windows Startup */}
+            <div className="acrylic-surface space-y-2 rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <Power className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                  <div>
+                    <div className="text-sm font-semibold text-white">
+                      Launch at Windows Startup
+                    </div>
+                    <p className="text-xs text-zinc-300/80">
+                      Restores your saved seed, palette, style &amp; city automatically when you
+                      sign in to Windows.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={desktopInfo?.autostart ?? false}
+                  disabled={infoLoading || autostartBusy || !desktopInfo}
+                  onClick={() => void handleToggleAutostart()}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 ${
+                    desktopInfo?.autostart
+                      ? 'border-amber-400/60 bg-amber-500/85'
+                      : 'border-white/15 bg-white/10'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                      desktopInfo?.autostart ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+              {autostartError && <p className="text-xs text-rose-300">{autostartError}</p>}
+            </div>
+
+            {/* System Tray Info */}
+            <div className="flex items-start gap-2.5 rounded-2xl border border-white/12 bg-white/5 px-4 py-3 text-xs text-zinc-300">
+              <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <span>
+                Closing this window minimizes RidgeCraft quietly to the{' '}
+                <strong className="text-white">Windows System Tray</strong> so auto-refresh keeps
+                running in the background. Right-click the tray icon anytime to{' '}
+                <strong className="text-zinc-100">Open</strong>,{' '}
+                <strong className="text-zinc-100">Apply Wallpaper Now</strong>, or{' '}
+                <strong className="text-zinc-100">Quit</strong>.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Web / GitHub Pages mode: Option A config.json + PowerShell helper
   const configTargetPath = '%LOCALAPPDATA%\\RidgeCraft\\config.json';
   const testCommand = 'npm run sync -- --force';
   const installCommand =
