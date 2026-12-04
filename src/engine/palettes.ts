@@ -90,6 +90,19 @@ export function shiftHueHex(hex: string, degrees: number): string {
 }
 
 export const CURATED_PALETTES: Record<Exclude<PaletteId, 'dynamic'>, ColorPalette> = {
+  'glacier-watch': {
+    id: 'glacier-watch',
+    name: 'Glacier Watch',
+    description: 'Crisp pale-ice sky over layered royal & navy alpine ridges',
+    skyTop: '#d7e8ff',
+    skyMid: '#ecf4ff',
+    skyHorizon: '#ffffff',
+    celestial: '#ffffff',
+    celestialGlow: '#c7dfff',
+    ridges: ['#bfd5f5', '#8cb4eb', '#578ad9', '#3260b0', '#1c3b73', '#0e203d'],
+    mistColor: '#e6f0ff',
+    accentLight: '#fff8db',
+  },
   'shoshone-dusk': {
     id: 'shoshone-dusk',
     name: 'Shoshone Dusk',
@@ -102,6 +115,19 @@ export const CURATED_PALETTES: Record<Exclude<PaletteId, 'dynamic'>, ColorPalett
     ridges: ['#c95b53', '#9d3b4d', '#732646', '#4d193d', '#2d0f2d', '#150819'],
     mistColor: '#ff9f68',
     accentLight: '#ffd166',
+  },
+  'midnight-pines': {
+    id: 'midnight-pines',
+    name: 'Midnight Lookout',
+    description: 'Deep cobalt night sky with glowing watchtower windows',
+    skyTop: '#1f4294',
+    skyMid: '#2a52ad',
+    skyHorizon: '#3c68c4',
+    celestial: '#eef6ff',
+    celestialGlow: '#7db8e8',
+    ridges: ['#2c4a8a', '#213a70', '#182c59', '#101f42', '#0a142e', '#050b1a'],
+    mistColor: '#5c82cf',
+    accentLight: '#fffde8',
   },
   'wyoming-ember': {
     id: 'wyoming-ember',
@@ -129,19 +155,6 @@ export const CURATED_PALETTES: Record<Exclude<PaletteId, 'dynamic'>, ColorPalett
     mistColor: '#f6c4aa',
     accentLight: '#ffdfb0',
   },
-  'midnight-pines': {
-    id: 'midnight-pines',
-    name: 'Midnight Pines',
-    description: 'Moonlit indigo wilderness under a crisp starry sky',
-    skyTop: '#060c1d',
-    skyMid: '#102447',
-    skyHorizon: '#2b5278',
-    celestial: '#eef6ff',
-    celestialGlow: '#7db8e8',
-    ridges: ['#234466', '#1a3554', '#132742', '#0d1c33', '#081224', '#040914'],
-    mistColor: '#6ca0cc',
-    accentLight: '#ffd27d',
-  },
   'alpine-mist': {
     id: 'alpine-mist',
     name: 'Alpine Mist',
@@ -155,18 +168,70 @@ export const CURATED_PALETTES: Record<Exclude<PaletteId, 'dynamic'>, ColorPalett
     mistColor: '#cbe6dc',
     accentLight: '#fff0b3',
   },
-  'copper-canyon': {
-    id: 'copper-canyon',
-    name: 'Copper Canyon',
-    description: 'Warm desert terracotta and dusty mauve twilight',
-    skyTop: '#2f1f38',
-    skyMid: '#8a4a55',
-    skyHorizon: '#e99d73',
-    celestial: '#ffecd1',
-    celestialGlow: '#e88b61',
-    ridges: ['#b86658', '#91494b', '#6c343f', '#4b2331', '#2f1622', '#190b13'],
-    mistColor: '#e9a481',
-    accentLight: '#ffcf7d',
+  'emerald-lake': {
+    id: 'emerald-lake',
+    name: 'Emerald Lake',
+    description: 'Vibrant cerulean sky, giant peach sun & lush emerald hills',
+    skyTop: '#1076d6',
+    skyMid: '#5587b8',
+    skyHorizon: '#a88c99',
+    celestial: '#f5cb78',
+    celestialGlow: '#f27844',
+    ridges: ['#218a62', '#177554', '#0f5e45', '#0b4736', '#08362a', '#06241d'],
+    mistColor: '#0092e0',
+    accentLight: '#ff9452',
+  },
+  'cobalt-silk': {
+    id: 'cobalt-silk',
+    name: 'Cobalt Silk',
+    description: 'Deep obsidian canvas with luminous sapphire satin waves',
+    skyTop: '#070b12',
+    skyMid: '#0d1a33',
+    skyHorizon: '#1f4a8f',
+    celestial: '#4d88e8',
+    celestialGlow: '#1c4285',
+    ridges: ['#1a3d78', '#142e5c', '#0e2040', '#091529', '#060d1a', '#03060d'],
+    mistColor: '#2d62bd',
+    accentLight: '#7cb2ff',
+  },
+  'neon-velvet': {
+    id: 'neon-velvet',
+    name: 'Neon Velvet',
+    description: 'Electric magenta glow melting into deep midnight indigo',
+    skyTop: '#04020a',
+    skyMid: '#180638',
+    skyHorizon: '#eb1c7c',
+    celestial: '#ff3d9a',
+    celestialGlow: '#9c146c',
+    ridges: ['#c91870', '#70126e', '#340b63', '#15084a', '#0a0429', '#030112'],
+    mistColor: '#f52a8a',
+    accentLight: '#ff6bb5',
+  },
+  'obsidian-chrome': {
+    id: 'obsidian-chrome',
+    name: 'Obsidian Chrome',
+    description: 'Minimal OLED pitch-black with cool frosted silver rim light',
+    skyTop: '#05070a',
+    skyMid: '#0a0e14',
+    skyHorizon: '#141b24',
+    celestial: '#c7d3e0',
+    celestialGlow: '#6f7e8f',
+    ridges: ['#9aa8b8', '#687687', '#3f4957', '#232a33', '#12161c', '#07090d'],
+    mistColor: '#8d9cad',
+    accentLight: '#dce6f2',
+  },
+  'bauhaus-prism': {
+    id: 'bauhaus-prism',
+    name: 'Bauhaus Prism',
+    description: 'Clean studio alabaster with electric cobalt & vermilion glass',
+    skyTop: '#e3e5e8',
+    skyMid: '#cfd3d9',
+    skyHorizon: '#dcdfe3',
+    celestial: '#e64617',
+    celestialGlow: '#173ce6',
+    ridges: ['#e64617', '#1a3fe0', '#0c239c', '#2b3242', '#171b24', '#0b0d12'],
+    mistColor: '#f5f6f8',
+    accentLight: '#ff5c26',
   },
   'aurora-borealis': {
     id: 'aurora-borealis',
@@ -346,40 +411,41 @@ export function resolvePalette(
   hueShift = 0,
 ): ColorPalette {
   const base =
-    paletteId === 'dynamic' ? getTimeOfDayPalette(timeOfDay) : CURATED_PALETTES[paletteId];
+    paletteId === 'dynamic'
+      ? getTimeOfDayPalette(timeOfDay)
+      : (CURATED_PALETTES[paletteId] ?? CURATED_PALETTES['shoshone-dusk']);
 
-  // Apply subtle atmospheric weather grading
   let graded = base;
   if (weather === 'overcast' || weather === 'rain') {
     const tint = weather === 'rain' ? '#2c3d4f' : '#536270';
-    const amount = weather === 'rain' ? 0.34 : 0.28;
+    const amount = weather === 'rain' ? 0.32 : 0.25;
     graded = {
       ...base,
       skyTop: lerpColor(base.skyTop, tint, amount),
       skyMid: lerpColor(base.skyMid, tint, amount),
-      skyHorizon: lerpColor(base.skyHorizon, '#92a3b0', amount * 0.9),
-      mistColor: lerpColor(base.mistColor, '#a9bcc9', 0.45),
-      ridges: base.ridges.map((c) => lerpColor(c, '#1c2733', amount * 0.55)) as ColorPalette['ridges'],
+      skyHorizon: lerpColor(base.skyHorizon, '#92a3b0', amount * 0.85),
+      mistColor: lerpColor(base.mistColor, '#a9bcc9', 0.4),
+      ridges: base.ridges.map((c) => lerpColor(c, '#1c2733', amount * 0.5)) as ColorPalette['ridges'],
     };
   } else if (weather === 'storm') {
     graded = {
       ...base,
-      skyTop: lerpColor(base.skyTop, '#0d1321', 0.55),
-      skyMid: lerpColor(base.skyMid, '#1d293d', 0.5),
-      skyHorizon: lerpColor(base.skyHorizon, '#4c5e75', 0.48),
-      mistColor: lerpColor(base.mistColor, '#647991', 0.5),
-      ridges: base.ridges.map((c) => lerpColor(c, '#0e141f', 0.45)) as ColorPalette['ridges'],
+      skyTop: lerpColor(base.skyTop, '#0d1321', 0.52),
+      skyMid: lerpColor(base.skyMid, '#1d293d', 0.48),
+      skyHorizon: lerpColor(base.skyHorizon, '#4c5e75', 0.45),
+      mistColor: lerpColor(base.mistColor, '#647991', 0.48),
+      ridges: base.ridges.map((c) => lerpColor(c, '#0e141f', 0.42)) as ColorPalette['ridges'],
     };
   } else if (weather === 'snow') {
     graded = {
       ...base,
-      skyHorizon: lerpColor(base.skyHorizon, '#ddebf2', 0.25),
-      mistColor: lerpColor(base.mistColor, '#e6f2f8', 0.5),
+      skyHorizon: lerpColor(base.skyHorizon, '#ddebf2', 0.22),
+      mistColor: lerpColor(base.mistColor, '#e6f2f8', 0.45),
     };
   } else if (weather === 'mist') {
     graded = {
       ...base,
-      skyHorizon: lerpColor(base.skyHorizon, '#f0e9e4', 0.2),
+      skyHorizon: lerpColor(base.skyHorizon, '#f0e9e4', 0.18),
     };
   }
 
@@ -392,6 +458,7 @@ export function resolvePalette(
     skyTop: shiftHueHex(graded.skyTop, hueShift),
     skyMid: shiftHueHex(graded.skyMid, hueShift),
     skyHorizon: shiftHueHex(graded.skyHorizon, hueShift),
+    celestial: shiftHueHex(graded.celestial, hueShift),
     celestialGlow: shiftHueHex(graded.celestialGlow, hueShift),
     mistColor: shiftHueHex(graded.mistColor, hueShift),
     ridges: graded.ridges.map((c) => shiftHueHex(c, hueShift)) as ColorPalette['ridges'],

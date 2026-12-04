@@ -1,4 +1,4 @@
-import type { SceneConfig } from '../types/scene';
+import type { SceneConfig, WallpaperStyle } from '../types/scene';
 import { DEFAULT_SCENE_CONFIG } from '../types/scene';
 
 export function downloadTextFile(filename: string, content: string, mimeType: string): void {
@@ -64,11 +64,36 @@ export async function downloadPng(
   }
 }
 
+const VALID_STYLES: WallpaperStyle[] = [
+  'wilderness',
+  'horizon-lake',
+  'silk-waves',
+  'liquid-obsidian',
+  'fluted-glass',
+];
+
+const VALID_PALETTES = [
+  'dynamic',
+  'glacier-watch',
+  'shoshone-dusk',
+  'wyoming-ember',
+  'cascade-dawn',
+  'midnight-pines',
+  'alpine-mist',
+  'emerald-lake',
+  'cobalt-silk',
+  'neon-velvet',
+  'obsidian-chrome',
+  'bauhaus-prism',
+  'aurora-borealis',
+];
+
 /**
  * Encodes key SceneConfig parameters into URL query string for easy sharing.
  */
 export function encodeSceneToQuery(config: SceneConfig): string {
   const params = new URLSearchParams();
+  params.set('style', config.style);
   params.set('seed', config.seed);
   params.set('palette', config.paletteId);
   params.set('time', config.timeOfDay.toFixed(2));
@@ -78,6 +103,11 @@ export function encodeSceneToQuery(config: SceneConfig): string {
   params.set('mist', config.mistIntensity.toFixed(2));
   params.set('grain', config.grainIntensity.toFixed(2));
   params.set('landmark', config.landmark);
+  params.set('lines', config.showPowerLines ? '1' : '0');
+  params.set('river', config.showRiver ? '1' : '0');
+  params.set('boat', config.showBoat ? '1' : '0');
+  params.set('soft', config.softness.toFixed(2));
+  params.set('flutes', String(config.fluteCount));
   params.set('res', config.resolutionId);
   if (config.hueShift !== 0) params.set('hue', String(Math.round(config.hueShift)));
   return params.toString();
@@ -87,23 +117,16 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
   const params = new URLSearchParams(search);
   const partial: Partial<SceneConfig> = {};
 
+  const style = params.get('style');
+  if (style && VALID_STYLES.includes(style as WallpaperStyle)) {
+    partial.style = style as WallpaperStyle;
+  }
+
   const seed = params.get('seed');
   if (seed) partial.seed = seed.slice(0, 48);
 
   const palette = params.get('palette');
-  if (
-    palette &&
-    [
-      'dynamic',
-      'shoshone-dusk',
-      'wyoming-ember',
-      'cascade-dawn',
-      'midnight-pines',
-      'alpine-mist',
-      'copper-canyon',
-      'aurora-borealis',
-    ].includes(palette)
-  ) {
+  if (palette && VALID_PALETTES.includes(palette)) {
     partial.paletteId = palette as SceneConfig['paletteId'];
   }
 
@@ -128,9 +151,24 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
   if (Number.isFinite(grain) && grain >= 0 && grain <= 1) partial.grainIntensity = grain;
 
   const landmark = params.get('landmark');
-  if (landmark && ['watchtower', 'cabin', 'none'].includes(landmark)) {
+  if (landmark && ['watchtower', 'cabin', 'hiker', 'none'].includes(landmark)) {
     partial.landmark = landmark as SceneConfig['landmark'];
   }
+
+  const lines = params.get('lines');
+  if (lines === '0' || lines === '1') partial.showPowerLines = lines === '1';
+
+  const river = params.get('river');
+  if (river === '0' || river === '1') partial.showRiver = river === '1';
+
+  const boat = params.get('boat');
+  if (boat === '0' || boat === '1') partial.showBoat = boat === '1';
+
+  const soft = Number(params.get('soft'));
+  if (Number.isFinite(soft) && soft >= 0 && soft <= 1) partial.softness = soft;
+
+  const flutes = Number(params.get('flutes'));
+  if (Number.isFinite(flutes) && flutes >= 8 && flutes <= 32) partial.fluteCount = flutes;
 
   const res = params.get('res');
   if (res) partial.resolutionId = res;

@@ -3,7 +3,7 @@ import { computeNightFactor, generateWallpaperSvg } from './generator';
 import { getTimeOfDayPalette, resolvePalette } from './palettes';
 import { createRng, hashSeed } from './prng';
 import { mapWmoCodeToWeather } from '../services/weather';
-import { DEFAULT_SCENE_CONFIG } from '../types/scene';
+import { DEFAULT_SCENE_CONFIG, WALLPAPER_STYLES } from '../types/scene';
 import { decodeSceneFromQuery, encodeSceneToQuery } from '../utils/export';
 
 describe('RidgeCraft Procedural Engine', () => {
@@ -16,15 +16,39 @@ describe('RidgeCraft Procedural Engine', () => {
     expect(hashSeed('a')).not.toEqual(hashSeed('b'));
   });
 
-  it('generates valid, deterministic Firewatch SVG markup for identical configs', () => {
-    const first = generateWallpaperSvg(DEFAULT_SCENE_CONFIG);
-    const second = generateWallpaperSvg(DEFAULT_SCENE_CONFIG);
+  it('generates valid, deterministic SVG markup across all 5 wallpaper styles', () => {
+    for (const styleDef of WALLPAPER_STYLES) {
+      const cfg = {
+        ...DEFAULT_SCENE_CONFIG,
+        style: styleDef.id,
+        paletteId: styleDef.recommendedPalette,
+      };
+      const first = generateWallpaperSvg(cfg);
+      const second = generateWallpaperSvg(cfg);
 
-    expect(first.svg).toBe(second.svg);
-    expect(first.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
-    expect(first.svg).toContain('rc-landmark-watchtower');
-    expect(first.width).toBe(2560);
-    expect(first.height).toBe(1440);
+      expect(first.svg).toBe(second.svg);
+      expect(first.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+      expect(first.width).toBe(2560);
+      expect(first.height).toBe(1440);
+    }
+  });
+
+  it('renders upgraded watchtower, power lines, hiker, and valley river options', () => {
+    const towerScene = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'wilderness',
+      landmark: 'watchtower',
+      showPowerLines: true,
+      showRiver: true,
+    });
+    expect(towerScene.svg).toContain('rc-landmark-watchtower');
+
+    const hikerScene = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'wilderness',
+      landmark: 'hiker',
+    });
+    expect(hikerScene.svg).toContain('rc-landmark-hiker');
   });
 
   it('smoothly transitions lighting across 24-hour time of day', () => {
@@ -51,18 +75,24 @@ describe('RidgeCraft Procedural Engine', () => {
     expect(mapWmoCodeToWeather(95).condition).toBe('storm');
   });
 
-  it('round-trips scene configuration through URL query parameters', () => {
+  it('round-trips scene configuration including style & settings through URL queries', () => {
     const query = encodeSceneToQuery({
       ...DEFAULT_SCENE_CONFIG,
+      style: 'fluted-glass',
       seed: 'wyoming-peak-42',
       weather: 'mist',
-      landmark: 'cabin',
+      landmark: 'hiker',
+      fluteCount: 24,
+      softness: 0.8,
       hueShift: 35,
     });
     const decoded = decodeSceneFromQuery(`?${query}`);
+    expect(decoded.style).toBe('fluted-glass');
     expect(decoded.seed).toBe('wyoming-peak-42');
     expect(decoded.weather).toBe('mist');
-    expect(decoded.landmark).toBe('cabin');
+    expect(decoded.landmark).toBe('hiker');
+    expect(decoded.fluteCount).toBe(24);
+    expect(decoded.softness).toBe(0.8);
     expect(decoded.hueShift).toBe(35);
   });
 });
