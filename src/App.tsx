@@ -517,11 +517,13 @@ export function App() {
             onClick={() => setWindowsModalOpen(true)}
             className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-amber-200"
             title={
-              isDesktop ? 'Desktop & System Tray Settings' : 'Windows Auto-Apply & Daily Rotation'
+              isDesktop
+                ? 'Desktop & System Tray Settings'
+                : 'Download Windows Desktop App & Live Auto-Sync'
             }
           >
             <Monitor className="h-4 w-4" />
-            <span className="hidden sm:inline">{isDesktop ? 'Tray & Auto' : 'Windows'}</span>
+            <span className="hidden sm:inline">{isDesktop ? 'Tray & Auto' : 'Download App'}</span>
           </button>
 
           <button

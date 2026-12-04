@@ -732,9 +732,7 @@ export function StudioSidebar({
                 className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/35 bg-amber-500/12 py-3 text-sm font-medium text-amber-200 transition hover:bg-amber-500/22"
               >
                 <Monitor className="h-4 w-4" />
-                {isDesktop
-                  ? 'Desktop & System Tray Settings'
-                  : 'Windows Auto-Apply & Daily Rotation'}
+                {isDesktop ? 'Desktop & System Tray Settings' : 'Download Windows App & Auto-Sync'}
               </button>
             </section>
           </>

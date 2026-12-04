@@ -71,7 +71,7 @@ export function WindowsHelperModal({
   const [cityOverride, setCityOverride] = useState(liveWeather?.locationName ?? '');
   const [syncTime, setSyncTime] = useState(true);
   const [syncWeather, setSyncWeather] = useState(true);
-  const [copiedId, setCopiedId] = useState<'test' | 'install' | 'path' | null>(null);
+  const [copiedId, setCopiedId] = useState<'test' | 'install' | 'path' | 'ps-install' | null>(null);
   const [downloadedConfig, setDownloadedConfig] = useState(false);
 
   // Desktop mode state
@@ -355,13 +355,16 @@ export function WindowsHelperModal({
     );
   }
 
-  // Web / GitHub Pages mode: Option A config.json + PowerShell helper
+  // Web / GitHub Pages mode: Direct Windows App download + Option A headless CLI
+  const latestReleaseUrl = 'https://github.com/neunreg/ridgecraft/releases/latest';
+  const quickInstallCommand =
+    '$r = Invoke-RestMethod "https://api.github.com/repos/neunreg/ridgecraft/releases/latest"; $a = $r.assets | Where-Object { $_.name -like "*-setup.exe" } | Select-Object -First 1; $out = "$env:TEMP\\$($a.name)"; Invoke-WebRequest $a.browser_download_url -OutFile $out; Start-Process $out';
   const configTargetPath = '%LOCALAPPDATA%\\AtmosWallpaper\\config.json';
   const testCommand = 'npm run sync -- --force';
   const installCommand =
     'powershell -ExecutionPolicy Bypass -File scripts\\install-live-sync.ps1 -IntervalMinutes 20';
 
-  const handleCopy = async (id: 'test' | 'install' | 'path', text: string) => {
+  const handleCopy = async (id: 'test' | 'install' | 'path' | 'ps-install', text: string) => {
     await navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
@@ -427,6 +430,56 @@ export function WindowsHelperModal({
         </div>
 
         <div className="max-h-[76vh] space-y-4 overflow-y-auto px-6 py-5">
+          {/* Recommended: Standalone Windows Desktop App Download */}
+          <div className="acrylic-surface space-y-3 rounded-2xl border-amber-400/35 bg-amber-500/8 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
+                    Recommended — Standalone Windows App
+                  </span>
+                  <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/35">
+                    ~3 MB · No Admin Required
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-zinc-200/90">
+                  1-click desktop apply, quiet Windows System Tray, automatic live time &amp;
+                  weather refresh, and launch at Windows startup.
+                </p>
+              </div>
+              <a
+                href={latestReleaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
+              >
+                <Download className="h-4 w-4" />
+                Download for Windows (.exe)
+              </a>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-black/45 p-3 font-mono text-xs text-zinc-200">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-sans text-zinc-400">
+                  <Terminal className="h-3.5 w-3.5" />
+                  Or install in 1 line via PowerShell
+                </span>
+                <button
+                  onClick={() => void handleCopy('ps-install', quickInstallCommand)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 font-sans text-xs font-medium text-zinc-200 transition hover:bg-white/15 hover:text-white"
+                >
+                  {copiedId === 'ps-install' ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  {copiedId === 'ps-install' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <div className="line-clamp-2 break-all text-amber-200">{quickInstallCommand}</div>
+            </div>
+          </div>
+
           {/* Step 1: Download config.json */}
           <div className="acrylic-surface space-y-3.5 rounded-2xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
