@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { Bookmark, Trash2, X } from 'lucide-react';
 import { generateWallpaperSvg } from '../engine/generator';
 import type { SavedScene, SceneConfig } from '../types/scene';
+import { WALLPAPER_STYLES } from '../types/scene';
 
 interface FavoritesDrawerProps {
   isOpen: boolean;
@@ -26,7 +27,8 @@ const FavoriteCard = memo(function FavoriteCard({ item, onSelect, onDelete }: Fa
     () => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(thumb.svg)}`,
     [thumb.svg],
   );
-  const styleLabel = item.config.style === 'horizon-lake' ? 'Horizon Lake' : 'Firewatch Lookout';
+  const styleLabel =
+    WALLPAPER_STYLES.find((s) => s.id === item.config.style)?.name ?? 'Firewatch Lookout';
 
   return (
     <div className="acrylic-surface group overflow-hidden rounded-2xl transition hover:border-amber-400/45">

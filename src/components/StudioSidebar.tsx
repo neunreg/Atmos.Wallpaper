@@ -24,9 +24,14 @@ import {
 } from 'lucide-react';
 import { CURATED_PALETTES, formatTimeOfDay, getTimePhaseLabel } from '../engine/palettes';
 import type {
+  AbstractMode,
+  AsciiCharset,
+  AsciiDensity,
   LandmarkType,
   LiveWeatherData,
   PaletteId,
+  PixelScale,
+  SanctuaryLandmark,
   SceneConfig,
   WallpaperStyle,
   WeatherCondition,
@@ -189,7 +194,7 @@ export function StudioSidebar({
                 <Layers className="h-4 w-4 text-amber-400" />
                 Wallpaper Style
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 {WALLPAPER_STYLES.map((st) => {
                   const selected = config.style === st.id;
                   const recPal =
@@ -200,7 +205,7 @@ export function StudioSidebar({
                     <button
                       key={st.id}
                       onClick={() => handleSelectStyle(st.id)}
-                      className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition ${
+                      className={`flex flex-col justify-between rounded-2xl border p-2.5 text-left transition ${
                         selected
                           ? 'border-amber-400/60 bg-amber-500/15 shadow-inner'
                           : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]'
@@ -208,7 +213,7 @@ export function StudioSidebar({
                     >
                       <div>
                         {recPal && (
-                          <div className="mb-2.5 flex h-2.5 w-full overflow-hidden rounded-full ring-1 ring-white/15">
+                          <div className="mb-2 flex h-2 w-full overflow-hidden rounded-full ring-1 ring-white/15">
                             {[
                               recPal.skyTop,
                               recPal.skyHorizon,
@@ -223,8 +228,10 @@ export function StudioSidebar({
                             ))}
                           </div>
                         )}
-                        <div className="text-sm font-semibold text-white">{st.name}</div>
-                        <p className="mt-1 text-xs leading-relaxed text-zinc-300/80">
+                        <div className="text-xs font-semibold leading-tight text-white">
+                          {st.name}
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-zinc-300/80">
                           {st.tagline}
                         </p>
                       </div>
@@ -435,6 +442,437 @@ export function StudioSidebar({
                         ['showClouds', 'Soft Horizon Clouds'],
                         ['showBirds', 'Distant Birds'],
                         ['showStars', 'Night Starfield'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <ToggleRow
+                        key={key}
+                        label={label}
+                        checked={config[key]}
+                        onToggle={(next) => onChange({ [key]: next })}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {config.style === 'torii-sanctuary' && (
+                <>
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-zinc-300">Sanctuary Landmark</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'valley-torii', label: 'Valley Torii' },
+                          { id: 'summit-torii', label: 'Summit Torii' },
+                          { id: 'arch-bridge', label: 'Arch Bridge & Pagoda' },
+                        ] as Array<{ id: SanctuaryLandmark; label: string }>
+                      ).map(({ id, label }) => (
+                        <button
+                          key={id}
+                          onClick={() => onChange({ sanctuaryLandmark: id })}
+                          className={`rounded-xl border px-2 py-2 text-xs font-semibold leading-tight transition ${
+                            config.sanctuaryLandmark === id
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Mountain Layers</span>
+                      <span className="font-mono text-amber-200">{config.ridgeCount}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4}
+                      max={6}
+                      step={1}
+                      value={config.ridgeCount}
+                      onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Forest Density</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.treeDensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={config.treeDensity}
+                      onChange={(e) => onChange({ treeDensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Valley Mist</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.mistIntensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={config.mistIntensity}
+                      onChange={(e) => onChange({ mistIntensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
+                    {(
+                      [
+                        ['showBirds', 'Soaring Bird Flock'],
+                        ['showClouds', 'Stylized Clouds'],
+                        ['showStars', 'Night Starfield'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <ToggleRow
+                        key={key}
+                        label={label}
+                        checked={config[key]}
+                        onToggle={(next) => onChange({ [key]: next })}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {config.style === 'midnight-city' && (
+                <>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Skyline Layers</span>
+                      <span className="font-mono text-amber-200">{config.ridgeCount}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4}
+                      max={6}
+                      step={1}
+                      value={config.ridgeCount}
+                      onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Building Density</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.treeDensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={config.treeDensity}
+                      onChange={(e) => onChange({ treeDensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Urban Haze</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.mistIntensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={config.mistIntensity}
+                      onChange={(e) => onChange({ mistIntensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
+                    {(
+                      [
+                        ['showCityLights', 'Glowing City Windows'],
+                        ['showBirds', 'Night Birds'],
+                        ['showClouds', 'Drifting Clouds'],
+                        ['showStars', 'Night Starfield'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <ToggleRow
+                        key={key}
+                        label={label}
+                        checked={config[key]}
+                        onToggle={(next) => onChange({ [key]: next })}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {config.style === 'windmill-meadow' && (
+                <>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Rolling Hills</span>
+                      <span className="font-mono text-amber-200">{config.ridgeCount}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4}
+                      max={6}
+                      step={1}
+                      value={config.ridgeCount}
+                      onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Meadow Mist</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.mistIntensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={config.mistIntensity}
+                      onChange={(e) => onChange({ mistIntensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
+                    {(
+                      [
+                        ['showShootingStar', 'Shooting Star'],
+                        ['showClouds', 'Soft Clouds'],
+                        ['showStars', 'Night Starfield'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <ToggleRow
+                        key={key}
+                        label={label}
+                        checked={config[key]}
+                        onToggle={(next) => onChange({ [key]: next })}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {config.style === 'pixel-lighthouse' && (
+                <>
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-zinc-300">Pixel Size</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'fine', label: 'Fine' },
+                          { id: 'medium', label: 'Medium' },
+                          { id: 'chunky', label: 'Chunky' },
+                        ] as Array<{ id: PixelScale; label: string }>
+                      ).map(({ id, label }) => (
+                        <button
+                          key={id}
+                          onClick={() => onChange({ pixelScale: id })}
+                          className={`rounded-xl border py-2 text-xs font-semibold transition ${
+                            config.pixelScale === id
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
+                    {(
+                      [
+                        ['showBirds', 'Seabirds'],
+                        ['showClouds', 'Pixel Clouds'],
+                        ['showStars', 'Pixel Stars'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <ToggleRow
+                        key={key}
+                        label={label}
+                        checked={config[key]}
+                        onToggle={(next) => onChange({ [key]: next })}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {config.style === 'abstract-waves' && (
+                <>
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-zinc-300">Abstract Mode</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'silk-ribbons', label: 'Silk Ribbons' },
+                          { id: 'fluted-glass', label: 'Fluted Glass' },
+                          { id: 'eclipse-orb', label: 'Eclipse Orb' },
+                        ] as Array<{ id: AbstractMode; label: string }>
+                      ).map(({ id, label }) => (
+                        <button
+                          key={id}
+                          onClick={() => onChange({ abstractMode: id })}
+                          className={`rounded-xl border px-2 py-2 text-xs font-semibold leading-tight transition ${
+                            config.abstractMode === id
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Layer / Rib Count</span>
+                      <span className="font-mono text-amber-200">{config.ridgeCount}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4}
+                      max={6}
+                      step={1}
+                      value={config.ridgeCount}
+                      onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Fine Film Grain</span>
+                      <span className="font-mono text-amber-200">
+                        {Math.round(config.grainIntensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={config.grainIntensity}
+                      onChange={(e) => onChange({ grainIntensity: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
+                    <ToggleRow
+                      label="Halftone Dot-Matrix Overlay"
+                      checked={config.showHalftone}
+                      onToggle={(next) => onChange({ showHalftone: next })}
+                    />
+                  </div>
+                </>
+              )}
+
+              {config.style === 'ascii-art' && (
+                <>
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-zinc-300">Character Density</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'compact', label: 'Compact' },
+                          { id: 'balanced', label: 'Balanced' },
+                          { id: 'detailed', label: 'Detailed' },
+                        ] as Array<{ id: AsciiDensity; label: string }>
+                      ).map(({ id, label }) => (
+                        <button
+                          key={id}
+                          onClick={() => onChange({ asciiDensity: id })}
+                          className={`rounded-xl border py-2 text-xs font-semibold transition ${
+                            config.asciiDensity === id
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-zinc-300">Character Set</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'classic', label: 'Classic' },
+                          { id: 'blocks', label: 'Blocks' },
+                          { id: 'matrix', label: 'Matrix' },
+                        ] as Array<{ id: AsciiCharset; label: string }>
+                      ).map(({ id, label }) => (
+                        <button
+                          key={id}
+                          onClick={() => onChange({ asciiCharset: id })}
+                          className={`rounded-xl border py-2 text-xs font-semibold transition ${
+                            config.asciiCharset === id
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-zinc-300">Terrain Layers</span>
+                      <span className="font-mono text-amber-200">{config.ridgeCount}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4}
+                      max={6}
+                      step={1}
+                      value={config.ridgeCount}
+                      onChange={(e) => onChange({ ridgeCount: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-1 border-t border-white/10 pt-3">
+                    {(
+                      [
+                        ['showScanlines', 'CRT Scanlines'],
+                        ['showClouds', 'Clouds'],
+                        ['showStars', 'Stars'],
                       ] as const
                     ).map(([key, label]) => (
                       <ToggleRow

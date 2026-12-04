@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -51,12 +52,26 @@ fn save_tray_state(data_dir: &PathBuf, state: &TrayState) -> Result<(), String> 
     fs::write(&path, json).map_err(|e| format!("Failed to write tray state: {e}"))
 }
 
+fn system_font_db() -> Arc<resvg::usvg::fontdb::Database> {
+    static FONT_DB: OnceLock<Arc<resvg::usvg::fontdb::Database>> = OnceLock::new();
+    FONT_DB
+        .get_or_init(|| {
+            let mut db = resvg::usvg::fontdb::Database::new();
+            db.load_system_fonts();
+            Arc::new(db)
+        })
+        .clone()
+}
+
 fn render_svg_to_png(svg: &str, width: u32, height: u32) -> Result<Vec<u8>, String> {
     if width == 0 || height == 0 {
         return Err("Wallpaper width and height must be greater than zero".to_string());
     }
 
-    let options = resvg::usvg::Options::default();
+    let options = resvg::usvg::Options {
+        fontdb: system_font_db(),
+        ..resvg::usvg::Options::default()
+    };
     let tree = resvg::usvg::Tree::from_str(svg, &options)
         .map_err(|e| format!("Failed to parse SVG: {e}"))?;
 
@@ -395,6 +410,15 @@ mod tests {
         let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#112233"/></svg>"##;
         let bytes = render_svg_to_png(svg, 16, 16).expect("valid SVG should render to PNG");
         assert!(bytes.len() > 4);
+        assert_eq!(&bytes[..4], &[0x89, b'P', b'N', b'G']);
+    }
+
+    #[test]
+    fn render_svg_to_png_renders_monospace_text_with_system_fonts() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="160" height="48"><rect width="160" height="48" fill="#05090e"/><text x="12" y="34" font-family="monospace" font-size="24" fill="#7affc1">ATMOS</text></svg>"##;
+        let bytes = render_svg_to_png(svg, 160, 48)
+            .expect("SVG with monospace text should render to PNG");
+        assert!(bytes.len() > 8);
         assert_eq!(&bytes[..4], &[0x89, b'P', b'N', b'G']);
     }
 }

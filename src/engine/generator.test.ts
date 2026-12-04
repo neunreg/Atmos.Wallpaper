@@ -17,7 +17,16 @@ describe('Atmos Wallpaper Procedural Engine', () => {
   });
 
   it('generates valid, deterministic SVG markup across all wallpaper styles', () => {
-    expect(WALLPAPER_STYLES.map((s) => s.id)).toEqual(['wilderness', 'horizon-lake']);
+    expect(WALLPAPER_STYLES.map((s) => s.id)).toEqual([
+      'wilderness',
+      'horizon-lake',
+      'torii-sanctuary',
+      'midnight-city',
+      'windmill-meadow',
+      'pixel-lighthouse',
+      'abstract-waves',
+      'ascii-art',
+    ]);
 
     for (const styleDef of WALLPAPER_STYLES) {
       const cfg = {
@@ -33,6 +42,107 @@ describe('Atmos Wallpaper Procedural Engine', () => {
       expect(first.width).toBe(2560);
       expect(first.height).toBe(1440);
     }
+  });
+
+  it('renders distinct torii-sanctuary landmarks for valley-torii, summit-torii, and arch-bridge', () => {
+    const valley = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'torii-sanctuary',
+      sanctuaryLandmark: 'valley-torii',
+    });
+    const summit = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'torii-sanctuary',
+      sanctuaryLandmark: 'summit-torii',
+    });
+    const bridge = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'torii-sanctuary',
+      sanctuaryLandmark: 'arch-bridge',
+    });
+
+    expect(valley.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(summit.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(bridge.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(valley.svg).not.toBe(bridge.svg);
+    expect(valley.svg).not.toBe(summit.svg);
+  });
+
+  it('renders all three abstract-waves modes and halftone overlay toggle', () => {
+    const silk = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'abstract-waves',
+      paletteId: 'silk-ember',
+      abstractMode: 'silk-ribbons',
+      showHalftone: false,
+    });
+    const fluted = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'abstract-waves',
+      paletteId: 'cobalt-prism',
+      abstractMode: 'fluted-glass',
+      showHalftone: false,
+    });
+    const eclipse = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'abstract-waves',
+      paletteId: 'silk-ember',
+      abstractMode: 'eclipse-orb',
+      showHalftone: false,
+    });
+    const silkHalftone = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'abstract-waves',
+      paletteId: 'silk-ember',
+      abstractMode: 'silk-ribbons',
+      showHalftone: true,
+    });
+
+    expect(silk.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(fluted.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(eclipse.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(silk.svg).not.toBe(fluted.svg);
+    expect(fluted.svg).not.toBe(eclipse.svg);
+    expect(silk.svg).not.toBe(silkHalftone.svg);
+  });
+
+  it('renders pixel-lighthouse with crispEdges rendering', () => {
+    const pixelScene = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'pixel-lighthouse',
+      pixelScale: 'medium',
+    });
+    expect(pixelScene.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(pixelScene.svg).toContain('crispEdges');
+  });
+
+  it('renders ascii-art with monospace text elements and CRT scanline toggle', () => {
+    const withScanlines = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'ascii-art',
+      paletteId: 'terminal-phosphor',
+      asciiDensity: 'balanced',
+      asciiCharset: 'classic',
+      showScanlines: true,
+    });
+    const withoutScanlines = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'ascii-art',
+      paletteId: 'terminal-phosphor',
+      asciiDensity: 'balanced',
+      asciiCharset: 'classic',
+      showScanlines: false,
+    });
+
+    expect(withScanlines.svg).toContain('<text');
+    expect(withoutScanlines.svg).toContain('<text');
+    expect(withScanlines.svg).not.toBe(withoutScanlines.svg);
+  });
+
+  it('applies strong night bias for mint-skyline and terminal-phosphor palettes', () => {
+    expect(computeNightFactor(13, 'mint-skyline')).toBeGreaterThan(0.25);
+    expect(computeNightFactor(13, 'terminal-phosphor')).toBeGreaterThan(0.25);
+    expect(computeNightFactor(13, 'glacier-watch')).toBe(0);
   });
 
   it('renders upgraded watchtower, power lines, hiker, and valley river options', () => {
@@ -162,5 +272,34 @@ describe('Atmos Wallpaper Procedural Engine', () => {
     expect(disabledDecoded.showClouds).toBe(false);
     expect(disabledDecoded.showStars).toBe(false);
     expect(disabledDecoded.liveTimeSync).toBe(false);
+  });
+
+  it('round-trips new style-specific settings and palettes through URL queries', () => {
+    const query = encodeSceneToQuery({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'ascii-art',
+      paletteId: 'terminal-phosphor',
+      sanctuaryLandmark: 'arch-bridge',
+      showCityLights: false,
+      showShootingStar: false,
+      pixelScale: 'chunky',
+      abstractMode: 'fluted-glass',
+      showHalftone: true,
+      asciiDensity: 'detailed',
+      asciiCharset: 'matrix',
+      showScanlines: false,
+    });
+    const decoded = decodeSceneFromQuery(`?${query}`);
+    expect(decoded.style).toBe('ascii-art');
+    expect(decoded.paletteId).toBe('terminal-phosphor');
+    expect(decoded.sanctuaryLandmark).toBe('arch-bridge');
+    expect(decoded.showCityLights).toBe(false);
+    expect(decoded.showShootingStar).toBe(false);
+    expect(decoded.pixelScale).toBe('chunky');
+    expect(decoded.abstractMode).toBe('fluted-glass');
+    expect(decoded.showHalftone).toBe(true);
+    expect(decoded.asciiDensity).toBe('detailed');
+    expect(decoded.asciiCharset).toBe('matrix');
+    expect(decoded.showScanlines).toBe(false);
   });
 });

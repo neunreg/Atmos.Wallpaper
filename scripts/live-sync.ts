@@ -159,6 +159,15 @@ async function main(): Promise<void> {
     showClouds: config.showClouds,
     showStars: config.showStars,
     showBoat: config.showBoat,
+    sanctuaryLandmark: config.sanctuaryLandmark,
+    showCityLights: config.showCityLights,
+    showShootingStar: config.showShootingStar,
+    pixelScale: config.pixelScale,
+    abstractMode: config.abstractMode,
+    showHalftone: config.showHalftone,
+    asciiDensity: config.asciiDensity,
+    asciiCharset: config.asciiCharset,
+    showScanlines: config.showScanlines,
     resolutionId: config.resolutionId,
     hueShift: config.hueShift,
   };
@@ -218,6 +227,15 @@ async function main(): Promise<void> {
     showClouds: effectiveConfig.showClouds,
     showStars: effectiveConfig.showStars,
     showBoat: effectiveConfig.showBoat,
+    sanctuaryLandmark: effectiveConfig.sanctuaryLandmark,
+    showCityLights: effectiveConfig.showCityLights,
+    showShootingStar: effectiveConfig.showShootingStar,
+    pixelScale: effectiveConfig.pixelScale,
+    abstractMode: effectiveConfig.abstractMode,
+    showHalftone: effectiveConfig.showHalftone,
+    asciiDensity: effectiveConfig.asciiDensity,
+    asciiCharset: effectiveConfig.asciiCharset,
+    showScanlines: effectiveConfig.showScanlines,
   });
 
   const state = loadState(statePath);
@@ -232,6 +250,7 @@ async function main(): Promise<void> {
   const { svg, width, height } = generateWallpaperSvg(effectiveConfig);
   const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: width },
+    font: { loadSystemFonts: true },
   });
   const pngBuffer = resvg.render().asPng();
 

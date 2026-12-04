@@ -1,8 +1,14 @@
 import type { ColorPalette, SceneConfig } from '../types/scene';
 import { RESOLUTION_PRESETS } from '../types/scene';
 import { resolvePalette } from './palettes';
+import { renderAbstractWavesSvg } from './styles/abstractWaves';
+import { renderAsciiArtSvg } from './styles/asciiArt';
 import { renderHorizonLakeSvg } from './styles/horizonLake';
+import { renderMidnightCitySvg } from './styles/midnightCity';
+import { renderPixelLighthouseSvg } from './styles/pixelLighthouse';
+import { renderToriiSanctuarySvg } from './styles/toriiSanctuary';
 import { renderWildernessSvg } from './styles/wilderness';
+import { renderWindmillMeadowSvg } from './styles/windmillMeadow';
 
 export interface GeneratedWallpaper {
   svg: string;
@@ -36,6 +42,8 @@ export function computeNightFactor(hour: number, paletteId: SceneConfig['palette
   let baseNight = 0;
   if (paletteId === 'midnight-pines' || paletteId === 'aurora-borealis') {
     baseNight = 0.92;
+  } else if (paletteId === 'mint-skyline' || paletteId === 'terminal-phosphor') {
+    baseNight = 0.88;
   } else if (paletteId === 'shoshone-dusk' || paletteId === 'wyoming-ember') {
     baseNight = 0.45;
   } else if (paletteId === 'cascade-dawn') {
@@ -66,10 +74,34 @@ export function generateWallpaperSvg(
   const nightFactor = computeNightFactor(config.timeOfDay, config.paletteId);
   const isNight = nightFactor > 0.55;
 
-  const svg =
-    config.style === 'horizon-lake'
-      ? renderHorizonLakeSvg(config, width, height, palette, nightFactor, isNight)
-      : renderWildernessSvg(config, width, height, palette, nightFactor, isNight);
+  let svg: string;
+  switch (config.style) {
+    case 'horizon-lake':
+      svg = renderHorizonLakeSvg(config, width, height, palette, nightFactor, isNight);
+      break;
+    case 'torii-sanctuary':
+      svg = renderToriiSanctuarySvg(config, width, height, palette, nightFactor, isNight);
+      break;
+    case 'midnight-city':
+      svg = renderMidnightCitySvg(config, width, height, palette, nightFactor, isNight);
+      break;
+    case 'windmill-meadow':
+      svg = renderWindmillMeadowSvg(config, width, height, palette, nightFactor, isNight);
+      break;
+    case 'pixel-lighthouse':
+      svg = renderPixelLighthouseSvg(config, width, height, palette, nightFactor, isNight);
+      break;
+    case 'abstract-waves':
+      svg = renderAbstractWavesSvg(config, width, height, palette, nightFactor, isNight);
+      break;
+    case 'ascii-art':
+      svg = renderAsciiArtSvg(config, width, height, palette, nightFactor, isNight);
+      break;
+    case 'wilderness':
+    default:
+      svg = renderWildernessSvg(config, width, height, palette, nightFactor, isNight);
+      break;
+  }
 
   return {
     svg,

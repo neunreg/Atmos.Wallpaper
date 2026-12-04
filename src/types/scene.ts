@@ -1,8 +1,26 @@
-export type WallpaperStyle = 'wilderness' | 'horizon-lake';
+export type WallpaperStyle =
+  | 'wilderness'
+  | 'horizon-lake'
+  | 'torii-sanctuary'
+  | 'midnight-city'
+  | 'windmill-meadow'
+  | 'pixel-lighthouse'
+  | 'abstract-waves'
+  | 'ascii-art';
 
 export type WeatherCondition = 'clear' | 'mist' | 'overcast' | 'rain' | 'snow' | 'storm';
 
 export type LandmarkType = 'watchtower' | 'cabin' | 'hiker' | 'none';
+
+export type SanctuaryLandmark = 'valley-torii' | 'summit-torii' | 'arch-bridge';
+
+export type PixelScale = 'fine' | 'medium' | 'chunky';
+
+export type AbstractMode = 'silk-ribbons' | 'fluted-glass' | 'eclipse-orb';
+
+export type AsciiDensity = 'compact' | 'balanced' | 'detailed';
+
+export type AsciiCharset = 'classic' | 'blocks' | 'matrix';
 
 export type PaletteId =
   | 'dynamic'
@@ -13,7 +31,11 @@ export type PaletteId =
   | 'cascade-dawn'
   | 'alpine-mist'
   | 'emerald-lake'
-  | 'aurora-borealis';
+  | 'aurora-borealis'
+  | 'mint-skyline'
+  | 'silk-ember'
+  | 'cobalt-prism'
+  | 'terminal-phosphor';
 
 export interface ResolutionPreset {
   id: string;
@@ -47,9 +69,9 @@ export interface SceneConfig {
   /** When true, timeOfDay stays synced to the user's system clock. */
   liveTimeSync: boolean;
   weather: WeatherCondition;
-  /** Number of mountain/forest ridge layers (4..6). */
+  /** Number of mountain/forest/city/wave layers (4..6). */
   ridgeCount: number;
-  /** Forest pine density along closer ridges (0..1). */
+  /** Forest pine density or skyline building density (0..1). */
   treeDensity: number;
   /** Atmospheric mist intensity (0..1). */
   mistIntensity: number;
@@ -62,6 +84,24 @@ export interface SceneConfig {
   showClouds: boolean;
   showStars: boolean;
   showBoat: boolean;
+  /** Torii & Valley Bridge style landmark variant. */
+  sanctuaryLandmark: SanctuaryLandmark;
+  /** Moonrise Skyline glowing building windows toggle. */
+  showCityLights: boolean;
+  /** Moonlit Windmill shooting star & tree swing toggles. */
+  showShootingStar: boolean;
+  /** Pixel Lighthouse grid granularity. */
+  pixelScale: PixelScale;
+  /** Silk Waves & Fluted Glass abstract sub-mode. */
+  abstractMode: AbstractMode;
+  /** Optional halftone dot-matrix texture for abstract modes. */
+  showHalftone: boolean;
+  /** ASCII Art character grid density. */
+  asciiDensity: AsciiDensity;
+  /** ASCII Art character ramp preset. */
+  asciiCharset: AsciiCharset;
+  /** Subtle CRT scanline overlay for ASCII Art. */
+  showScanlines: boolean;
   resolutionId: string;
   /** Optional custom tint shift (-180..180 degrees) applied to palette. */
   hueShift: number;
@@ -102,6 +142,42 @@ export const WALLPAPER_STYLES: StyleDefinition[] = [
     tagline: 'Giant sunset, smooth emerald hills & calm boat reflection',
     recommendedPalette: 'emerald-lake',
   },
+  {
+    id: 'torii-sanctuary',
+    name: 'Torii & Valley Bridge',
+    tagline: 'Misty cedar valleys, shrine gates, pagoda & arched bridge',
+    recommendedPalette: 'glacier-watch',
+  },
+  {
+    id: 'midnight-city',
+    name: 'Moonrise Skyline',
+    tagline: 'Giant glowing moon behind layered city towers & lit windows',
+    recommendedPalette: 'mint-skyline',
+  },
+  {
+    id: 'windmill-meadow',
+    name: 'Moonlit Windmill',
+    tagline: 'Cozy hilltop windmill, glowing cottage, tree swing & shooting star',
+    recommendedPalette: 'aurora-borealis',
+  },
+  {
+    id: 'pixel-lighthouse',
+    name: 'Pixel Lighthouse',
+    tagline: 'Crisp retro pixel-art coastal beacon, dithered clouds & sea',
+    recommendedPalette: 'alpine-mist',
+  },
+  {
+    id: 'abstract-waves',
+    name: 'Silk & Fluted Glass',
+    tagline: '3D layered silk ribbons, fluted prism slats & eclipse aura',
+    recommendedPalette: 'silk-ember',
+  },
+  {
+    id: 'ascii-art',
+    name: 'ASCII Terminal',
+    tagline: 'Procedural monospace ASCII landscapes, weather & CRT glow',
+    recommendedPalette: 'terminal-phosphor',
+  },
 ];
 
 export const RESOLUTION_PRESETS: ResolutionPreset[] = [
@@ -132,6 +208,15 @@ export const DEFAULT_SCENE_CONFIG: SceneConfig = {
   showClouds: true,
   showStars: true,
   showBoat: true,
+  sanctuaryLandmark: 'valley-torii',
+  showCityLights: true,
+  showShootingStar: true,
+  pixelScale: 'medium',
+  abstractMode: 'silk-ribbons',
+  showHalftone: false,
+  asciiDensity: 'balanced',
+  asciiCharset: 'classic',
+  showScanlines: true,
   resolutionId: '1440p',
   hueShift: 0,
 };

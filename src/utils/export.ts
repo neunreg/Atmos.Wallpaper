@@ -1,4 +1,13 @@
-import type { SceneConfig, WallpaperStyle } from '../types/scene';
+import type {
+  AbstractMode,
+  AsciiCharset,
+  AsciiDensity,
+  PaletteId,
+  PixelScale,
+  SanctuaryLandmark,
+  SceneConfig,
+  WallpaperStyle,
+} from '../types/scene';
 import { DEFAULT_SCENE_CONFIG } from '../types/scene';
 
 export function downloadTextFile(filename: string, content: string, mimeType: string): void {
@@ -68,19 +77,46 @@ export async function downloadPng(
   }
 }
 
-const VALID_STYLES: WallpaperStyle[] = ['wilderness', 'horizon-lake'];
+const VALID_STYLES: WallpaperStyle[] = [
+  'wilderness',
+  'horizon-lake',
+  'torii-sanctuary',
+  'midnight-city',
+  'windmill-meadow',
+  'pixel-lighthouse',
+  'abstract-waves',
+  'ascii-art',
+];
 
-const VALID_PALETTES = [
+const VALID_PALETTES: PaletteId[] = [
   'dynamic',
   'glacier-watch',
   'shoshone-dusk',
+  'midnight-pines',
   'wyoming-ember',
   'cascade-dawn',
-  'midnight-pines',
   'alpine-mist',
   'emerald-lake',
   'aurora-borealis',
+  'mint-skyline',
+  'silk-ember',
+  'cobalt-prism',
+  'terminal-phosphor',
 ];
+
+const VALID_SANCTUARY_LANDMARKS: SanctuaryLandmark[] = [
+  'valley-torii',
+  'summit-torii',
+  'arch-bridge',
+];
+
+const VALID_PIXEL_SCALES: PixelScale[] = ['fine', 'medium', 'chunky'];
+
+const VALID_ABSTRACT_MODES: AbstractMode[] = ['silk-ribbons', 'fluted-glass', 'eclipse-orb'];
+
+const VALID_ASCII_DENSITIES: AsciiDensity[] = ['compact', 'balanced', 'detailed'];
+
+const VALID_ASCII_CHARSETS: AsciiCharset[] = ['classic', 'blocks', 'matrix'];
 
 function parseNumericParam(
   params: URLSearchParams,
@@ -117,6 +153,15 @@ export function encodeSceneToQuery(config: SceneConfig): string {
   params.set('clouds', config.showClouds ? '1' : '0');
   params.set('stars', config.showStars ? '1' : '0');
   params.set('boat', config.showBoat ? '1' : '0');
+  params.set('sanctuary', config.sanctuaryLandmark);
+  params.set('lights', config.showCityLights ? '1' : '0');
+  params.set('meteor', config.showShootingStar ? '1' : '0');
+  params.set('px', config.pixelScale);
+  params.set('abstract', config.abstractMode);
+  params.set('halftone', config.showHalftone ? '1' : '0');
+  params.set('adens', config.asciiDensity);
+  params.set('achar', config.asciiCharset);
+  params.set('scan', config.showScanlines ? '1' : '0');
   params.set('res', config.resolutionId);
   if (config.hueShift !== 0) params.set('hue', String(Math.round(config.hueShift)));
   return params.toString();
@@ -135,8 +180,8 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
   if (seed) partial.seed = seed.slice(0, 48);
 
   const palette = params.get('palette');
-  if (palette && VALID_PALETTES.includes(palette)) {
-    partial.paletteId = palette as SceneConfig['paletteId'];
+  if (palette && VALID_PALETTES.includes(palette as PaletteId)) {
+    partial.paletteId = palette as PaletteId;
   }
 
   const time = parseNumericParam(params, 'time', 0, 24);
@@ -184,6 +229,43 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
 
   const boat = params.get('boat');
   if (boat === '0' || boat === '1') partial.showBoat = boat === '1';
+
+  const sanctuary = params.get('sanctuary');
+  if (sanctuary && VALID_SANCTUARY_LANDMARKS.includes(sanctuary as SanctuaryLandmark)) {
+    partial.sanctuaryLandmark = sanctuary as SanctuaryLandmark;
+  }
+
+  const lights = params.get('lights');
+  if (lights === '0' || lights === '1') partial.showCityLights = lights === '1';
+
+  const meteor = params.get('meteor');
+  if (meteor === '0' || meteor === '1') partial.showShootingStar = meteor === '1';
+
+  const px = params.get('px');
+  if (px && VALID_PIXEL_SCALES.includes(px as PixelScale)) {
+    partial.pixelScale = px as PixelScale;
+  }
+
+  const abstractMode = params.get('abstract');
+  if (abstractMode && VALID_ABSTRACT_MODES.includes(abstractMode as AbstractMode)) {
+    partial.abstractMode = abstractMode as AbstractMode;
+  }
+
+  const halftone = params.get('halftone');
+  if (halftone === '0' || halftone === '1') partial.showHalftone = halftone === '1';
+
+  const adens = params.get('adens');
+  if (adens && VALID_ASCII_DENSITIES.includes(adens as AsciiDensity)) {
+    partial.asciiDensity = adens as AsciiDensity;
+  }
+
+  const achar = params.get('achar');
+  if (achar && VALID_ASCII_CHARSETS.includes(achar as AsciiCharset)) {
+    partial.asciiCharset = achar as AsciiCharset;
+  }
+
+  const scan = params.get('scan');
+  if (scan === '0' || scan === '1') partial.showScanlines = scan === '1';
 
   const res = params.get('res');
   if (res) partial.resolutionId = res;
