@@ -1,0 +1,418 @@
+import type { ColorPalette, PaletteId, WeatherCondition } from '../types/scene';
+
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+export function hexToRgb(hex: string): Rgb {
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  const num = parseInt(full, 16);
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
+}
+
+export function rgbToHex({ r, g, b }: Rgb): string {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return (
+    '#' +
+    [clamp(r), clamp(g), clamp(b)]
+      .map((n) => n.toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+export function lerpColor(hexA: string, hexB: string, t: number): string {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  const clamped = Math.max(0, Math.min(1, t));
+  return rgbToHex({
+    r: a.r + (b.r - a.r) * clamped,
+    g: a.g + (b.g - a.g) * clamped,
+    b: a.b + (b.b - a.b) * clamped,
+  });
+}
+
+export function shiftHueHex(hex: string, degrees: number): string {
+  if (Math.abs(degrees) < 0.5) return hex;
+  const { r, g, b } = hexToRgb(hex);
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const d = max - min;
+
+  let h = 0;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+
+  if (d !== 0) {
+    if (max === rn) h = ((gn - bn) / d) % 6;
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+
+  h = (h + degrees + 360) % 360;
+
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+
+  let r1 = 0;
+  let g1 = 0;
+  let b1 = 0;
+  if (h < 60) [r1, g1, b1] = [c, x, 0];
+  else if (h < 120) [r1, g1, b1] = [x, c, 0];
+  else if (h < 180) [r1, g1, b1] = [0, c, x];
+  else if (h < 240) [r1, g1, b1] = [0, x, c];
+  else if (h < 300) [r1, g1, b1] = [x, 0, c];
+  else [r1, g1, b1] = [c, 0, x];
+
+  return rgbToHex({
+    r: (r1 + m) * 255,
+    g: (g1 + m) * 255,
+    b: (b1 + m) * 255,
+  });
+}
+
+export const CURATED_PALETTES: Record<Exclude<PaletteId, 'dynamic'>, ColorPalette> = {
+  'shoshone-dusk': {
+    id: 'shoshone-dusk',
+    name: 'Shoshone Dusk',
+    description: 'Classic Firewatch amber sky & deep plum pine silhouettes',
+    skyTop: '#2b103f',
+    skyMid: '#a8324c',
+    skyHorizon: '#ffad5c',
+    celestial: '#fff3c4',
+    celestialGlow: '#ff964f',
+    ridges: ['#c95b53', '#9d3b4d', '#732646', '#4d193d', '#2d0f2d', '#150819'],
+    mistColor: '#ff9f68',
+    accentLight: '#ffd166',
+  },
+  'wyoming-ember': {
+    id: 'wyoming-ember',
+    name: 'Wyoming Ember',
+    description: 'Blazing canyon sunset with rich rust and charcoal ridges',
+    skyTop: '#3a0d16',
+    skyMid: '#c43b2b',
+    skyHorizon: '#ffd06b',
+    celestial: '#fff8d6',
+    celestialGlow: '#ff7b33',
+    ridges: ['#d96534', '#ad3c2a', '#7c2224', '#52151e', '#2f0d16', '#16060b'],
+    mistColor: '#ffaa5a',
+    accentLight: '#ffe082',
+  },
+  'cascade-dawn': {
+    id: 'cascade-dawn',
+    name: 'Cascade Dawn',
+    description: 'Crisp rose-gold sunrise over misty blue-violet peaks',
+    skyTop: '#1d2d52',
+    skyMid: '#785a82',
+    skyHorizon: '#f8b595',
+    celestial: '#fff2dc',
+    celestialGlow: '#f6a288',
+    ridges: ['#967aa1', '#6d5b87', '#4d4670', '#333457', '#20223d', '#111326'],
+    mistColor: '#f6c4aa',
+    accentLight: '#ffdfb0',
+  },
+  'midnight-pines': {
+    id: 'midnight-pines',
+    name: 'Midnight Pines',
+    description: 'Moonlit indigo wilderness under a crisp starry sky',
+    skyTop: '#060c1d',
+    skyMid: '#102447',
+    skyHorizon: '#2b5278',
+    celestial: '#eef6ff',
+    celestialGlow: '#7db8e8',
+    ridges: ['#234466', '#1a3554', '#132742', '#0d1c33', '#081224', '#040914'],
+    mistColor: '#6ca0cc',
+    accentLight: '#ffd27d',
+  },
+  'alpine-mist': {
+    id: 'alpine-mist',
+    name: 'Alpine Mist',
+    description: 'Clean Nordic teal daylight with layered sage-blue valleys',
+    skyTop: '#1a566b',
+    skyMid: '#4c949c',
+    skyHorizon: '#c9e8d8',
+    celestial: '#ffffff',
+    celestialGlow: '#d7f4e3',
+    ridges: ['#6ea8a6', '#4b868b', '#326770', '#204a54', '#13313b', '#091b22'],
+    mistColor: '#cbe6dc',
+    accentLight: '#fff0b3',
+  },
+  'copper-canyon': {
+    id: 'copper-canyon',
+    name: 'Copper Canyon',
+    description: 'Warm desert terracotta and dusty mauve twilight',
+    skyTop: '#2f1f38',
+    skyMid: '#8a4a55',
+    skyHorizon: '#e99d73',
+    celestial: '#ffecd1',
+    celestialGlow: '#e88b61',
+    ridges: ['#b86658', '#91494b', '#6c343f', '#4b2331', '#2f1622', '#190b13'],
+    mistColor: '#e9a481',
+    accentLight: '#ffcf7d',
+  },
+  'aurora-borealis': {
+    id: 'aurora-borealis',
+    name: 'Aurora Borealis',
+    description: 'Northern emerald-teal glow over arctic spruce silhouettes',
+    skyTop: '#06131f',
+    skyMid: '#0e3c47',
+    skyHorizon: '#42b89a',
+    celestial: '#e3fff7',
+    celestialGlow: '#5eead4',
+    ridges: ['#206667', '#164d54', '#0f3942', '#0a2730', '#061921', '#030d12'],
+    mistColor: '#5ed4b5',
+    accentLight: '#ffe08a',
+  },
+};
+
+interface TimeKeyframe {
+  hour: number;
+  palette: Omit<ColorPalette, 'id' | 'name' | 'description'>;
+}
+
+const TIME_KEYFRAMES: TimeKeyframe[] = [
+  {
+    hour: 0,
+    palette: {
+      skyTop: '#050a18',
+      skyMid: '#0e1e3d',
+      skyHorizon: '#214063',
+      celestial: '#eef6ff',
+      celestialGlow: '#6ba4d6',
+      ridges: ['#1d3857', '#162b45', '#102036', '#0b1629', '#070f1c', '#03070f'],
+      mistColor: '#5684b0',
+      accentLight: '#ffcb6b',
+    },
+  },
+  {
+    hour: 5.5,
+    palette: {
+      skyTop: '#161b3d',
+      skyMid: '#633c66',
+      skyHorizon: '#f29f79',
+      celestial: '#fff0d6',
+      celestialGlow: '#f59876',
+      ridges: ['#8a5772', '#663e5e', '#482c4b', '#301d38', '#1e1226', '#100917'],
+      mistColor: '#f5b593',
+      accentLight: '#ffd980',
+    },
+  },
+  {
+    hour: 8.5,
+    palette: {
+      skyTop: '#1e5b7d',
+      skyMid: '#599eb0',
+      skyHorizon: '#e9e6c8',
+      celestial: '#fffdf2',
+      celestialGlow: '#fff0bd',
+      ridges: ['#7aa3a8', '#56828c', '#3b6470', '#264957', '#17313d', '#0c1c24'],
+      mistColor: '#e2eadc',
+      accentLight: '#fff3c4',
+    },
+  },
+  {
+    hour: 13,
+    palette: {
+      skyTop: '#16527a',
+      skyMid: '#4692b3',
+      skyHorizon: '#bfe3e0',
+      celestial: '#ffffff',
+      celestialGlow: '#e3f7f5',
+      ridges: ['#68a3ab', '#46828f', '#2f6573', '#1e4a59', '#12323e', '#081b24'],
+      mistColor: '#cde8e6',
+      accentLight: '#fff4cc',
+    },
+  },
+  {
+    hour: 17.5,
+    palette: {
+      skyTop: '#2d2854',
+      skyMid: '#a84b54',
+      skyHorizon: '#ffc56e',
+      celestial: '#fff6d1',
+      celestialGlow: '#ffa54d',
+      ridges: ['#c46958', '#99464e', '#702e46', '#4d1f3a', '#30132b', '#180917'],
+      mistColor: '#ffb573',
+      accentLight: '#ffd773',
+    },
+  },
+  {
+    hour: 19.25,
+    palette: {
+      skyTop: '#280f3c',
+      skyMid: '#a8324c',
+      skyHorizon: '#ffad5c',
+      celestial: '#fff3c4',
+      celestialGlow: '#ff9047',
+      ridges: ['#c95b53', '#9d3b4d', '#732646', '#4d193d', '#2d0f2d', '#150819'],
+      mistColor: '#ff9d66',
+      accentLight: '#ffd166',
+    },
+  },
+  {
+    hour: 21,
+    palette: {
+      skyTop: '#0d102b',
+      skyMid: '#2f214f',
+      skyHorizon: '#784166',
+      celestial: '#f2f7ff',
+      celestialGlow: '#9e7bb5',
+      ridges: ['#4d3359', '#382447', '#271a38', '#1a1229', '#100b1c', '#07050f'],
+      mistColor: '#8d5b82',
+      accentLight: '#ffcb6b',
+    },
+  },
+  {
+    hour: 24,
+    palette: {
+      skyTop: '#050a18',
+      skyMid: '#0e1e3d',
+      skyHorizon: '#214063',
+      celestial: '#eef6ff',
+      celestialGlow: '#6ba4d6',
+      ridges: ['#1d3857', '#162b45', '#102036', '#0b1629', '#070f1c', '#03070f'],
+      mistColor: '#5684b0',
+      accentLight: '#ffcb6b',
+    },
+  },
+];
+
+function lerpPalette(
+  a: Omit<ColorPalette, 'id' | 'name' | 'description'>,
+  b: Omit<ColorPalette, 'id' | 'name' | 'description'>,
+  t: number,
+): ColorPalette {
+  return {
+    id: 'dynamic',
+    name: 'Live Time-of-Day',
+    description: 'Smoothly shifts from dawn through golden hour to starry night',
+    skyTop: lerpColor(a.skyTop, b.skyTop, t),
+    skyMid: lerpColor(a.skyMid, b.skyMid, t),
+    skyHorizon: lerpColor(a.skyHorizon, b.skyHorizon, t),
+    celestial: lerpColor(a.celestial, b.celestial, t),
+    celestialGlow: lerpColor(a.celestialGlow, b.celestialGlow, t),
+    ridges: [
+      lerpColor(a.ridges[0], b.ridges[0], t),
+      lerpColor(a.ridges[1], b.ridges[1], t),
+      lerpColor(a.ridges[2], b.ridges[2], t),
+      lerpColor(a.ridges[3], b.ridges[3], t),
+      lerpColor(a.ridges[4], b.ridges[4], t),
+      lerpColor(a.ridges[5], b.ridges[5], t),
+    ],
+    mistColor: lerpColor(a.mistColor, b.mistColor, t),
+    accentLight: lerpColor(a.accentLight, b.accentLight, t),
+  };
+}
+
+export function getTimeOfDayPalette(hour: number): ColorPalette {
+  const normalized = ((hour % 24) + 24) % 24;
+  for (let i = 0; i < TIME_KEYFRAMES.length - 1; i++) {
+    const start = TIME_KEYFRAMES[i];
+    const end = TIME_KEYFRAMES[i + 1];
+    if (normalized >= start.hour && normalized <= end.hour) {
+      const span = end.hour - start.hour;
+      const t = span === 0 ? 0 : (normalized - start.hour) / span;
+      return lerpPalette(start.palette, end.palette, t);
+    }
+  }
+  return lerpPalette(TIME_KEYFRAMES[0].palette, TIME_KEYFRAMES[0].palette, 0);
+}
+
+/**
+ * Resolves the active palette given paletteId, timeOfDay, weather mood, and optional hueShift.
+ */
+export function resolvePalette(
+  paletteId: PaletteId,
+  timeOfDay: number,
+  weather: WeatherCondition,
+  hueShift = 0,
+): ColorPalette {
+  const base =
+    paletteId === 'dynamic' ? getTimeOfDayPalette(timeOfDay) : CURATED_PALETTES[paletteId];
+
+  // Apply subtle atmospheric weather grading
+  let graded = base;
+  if (weather === 'overcast' || weather === 'rain') {
+    const tint = weather === 'rain' ? '#2c3d4f' : '#536270';
+    const amount = weather === 'rain' ? 0.34 : 0.28;
+    graded = {
+      ...base,
+      skyTop: lerpColor(base.skyTop, tint, amount),
+      skyMid: lerpColor(base.skyMid, tint, amount),
+      skyHorizon: lerpColor(base.skyHorizon, '#92a3b0', amount * 0.9),
+      mistColor: lerpColor(base.mistColor, '#a9bcc9', 0.45),
+      ridges: base.ridges.map((c) => lerpColor(c, '#1c2733', amount * 0.55)) as ColorPalette['ridges'],
+    };
+  } else if (weather === 'storm') {
+    graded = {
+      ...base,
+      skyTop: lerpColor(base.skyTop, '#0d1321', 0.55),
+      skyMid: lerpColor(base.skyMid, '#1d293d', 0.5),
+      skyHorizon: lerpColor(base.skyHorizon, '#4c5e75', 0.48),
+      mistColor: lerpColor(base.mistColor, '#647991', 0.5),
+      ridges: base.ridges.map((c) => lerpColor(c, '#0e141f', 0.45)) as ColorPalette['ridges'],
+    };
+  } else if (weather === 'snow') {
+    graded = {
+      ...base,
+      skyHorizon: lerpColor(base.skyHorizon, '#ddebf2', 0.25),
+      mistColor: lerpColor(base.mistColor, '#e6f2f8', 0.5),
+    };
+  } else if (weather === 'mist') {
+    graded = {
+      ...base,
+      skyHorizon: lerpColor(base.skyHorizon, '#f0e9e4', 0.2),
+    };
+  }
+
+  if (Math.abs(hueShift) < 0.5) {
+    return graded;
+  }
+
+  return {
+    ...graded,
+    skyTop: shiftHueHex(graded.skyTop, hueShift),
+    skyMid: shiftHueHex(graded.skyMid, hueShift),
+    skyHorizon: shiftHueHex(graded.skyHorizon, hueShift),
+    celestialGlow: shiftHueHex(graded.celestialGlow, hueShift),
+    mistColor: shiftHueHex(graded.mistColor, hueShift),
+    ridges: graded.ridges.map((c) => shiftHueHex(c, hueShift)) as ColorPalette['ridges'],
+  };
+}
+
+export function formatTimeOfDay(hour: number): string {
+  const normalized = ((hour % 24) + 24) % 24;
+  const h = Math.floor(normalized);
+  const m = Math.floor((normalized - h) * 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function getTimePhaseLabel(hour: number): string {
+  const h = ((hour % 24) + 24) % 24;
+  if (h < 5) return 'Deep Night';
+  if (h < 7) return 'Dawn';
+  if (h < 10.5) return 'Morning';
+  if (h < 15.5) return 'Midday';
+  if (h < 18) return 'Golden Hour';
+  if (h < 20.25) return 'Firewatch Dusk';
+  if (h < 22) return 'Twilight';
+  return 'Starry Night';
+}
