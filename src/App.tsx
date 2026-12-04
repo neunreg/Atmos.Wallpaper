@@ -328,6 +328,8 @@ export function App() {
         isOpen={windowsModalOpen}
         onClose={() => setWindowsModalOpen(false)}
         onDownloadCurrentPng={handleDownloadPng}
+        config={config}
+        liveWeather={liveWeather}
       />
 
       {/* Saved Favorites Drawer */}

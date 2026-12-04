@@ -15,28 +15,34 @@ export interface GeneratedWallpaper {
 
 /**
  * Returns 0 during bright daytime, 1 during deep night, with smooth twilight ramps.
+ * Curated palettes retain their inherent mood bias while still responding smoothly
+ * to timeOfDay so sun/moon arc, stars, and watchtower window glow stay alive.
  */
 export function computeNightFactor(hour: number, paletteId: SceneConfig['paletteId']): number {
-  if (paletteId === 'midnight-pines' || paletteId === 'aurora-borealis') {
-    return 0.92;
-  }
-  if (paletteId === 'shoshone-dusk' || paletteId === 'wyoming-ember') {
-    return 0.45;
-  }
-  if (paletteId === 'cascade-dawn') return 0.25;
-  if (
-    paletteId === 'alpine-mist' ||
-    paletteId === 'glacier-watch' ||
-    paletteId === 'emerald-lake'
-  ) {
-    return 0.0;
+  const h = ((hour % 24) + 24) % 24;
+  let timeNight = 0;
+  if (h >= 21.5 || h <= 4.5) {
+    timeNight = 1;
+  } else if (h > 4.5 && h < 7.2) {
+    timeNight = 1 - (h - 4.5) / 2.7;
+  } else if (h > 18.2 && h < 21.5) {
+    timeNight = (h - 18.2) / 3.3;
   }
 
-  const h = ((hour % 24) + 24) % 24;
-  if (h >= 21.5 || h <= 4.5) return 1;
-  if (h > 4.5 && h < 7.2) return 1 - (h - 4.5) / 2.7;
-  if (h > 18.2 && h < 21.5) return (h - 18.2) / 3.3;
-  return 0;
+  if (paletteId === 'dynamic') {
+    return timeNight;
+  }
+
+  let baseNight = 0;
+  if (paletteId === 'midnight-pines' || paletteId === 'aurora-borealis') {
+    baseNight = 0.92;
+  } else if (paletteId === 'shoshone-dusk' || paletteId === 'wyoming-ember') {
+    baseNight = 0.45;
+  } else if (paletteId === 'cascade-dawn') {
+    baseNight = 0.25;
+  }
+
+  return Math.max(0, Math.min(1, baseNight * 0.35 + timeNight * 0.75));
 }
 
 /**

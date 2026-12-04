@@ -13,7 +13,8 @@ function fmt(n: number): string {
 }
 
 /**
- * Builds a crisp, natural multi-tiered spruce/fir silhouette path.
+ * Builds an organic, slender Pacific Northwest spruce/fir silhouette path
+ * with drooping irregular boughs, natural left/right variation, and a grounded trunk.
  */
 function buildPineTreePath(
   cx: number,
@@ -22,50 +23,116 @@ function buildPineTreePath(
   width: number,
   lean: number,
   tiers: number,
-  asym: number,
+  rng: () => number,
 ): string {
   const topX = cx + lean;
   const topY = baseY - height;
+  const crownHeight = height * 0.89;
+  const spireDrop = height * randomRange(rng, 0.055, 0.08);
+  const tierSpan = crownHeight - spireDrop;
+  const tierStep = tierSpan / tiers;
 
-  const rightPoints: string[] = [];
-  const leftPoints: string[] = [];
+  const spineX = (y: number): number => {
+    const frac = Math.max(0, Math.min(1, (baseY - y) / height));
+    return cx + lean * frac;
+  };
 
-  for (let i = 0; i < tiers; i++) {
-    const t0 = i / tiers;
-    const t1 = (i + 1) / tiers;
-    const tierTopY = topY + height * (t0 * 0.76);
-    const tierBotY = topY + height * (t1 * 0.91);
-    const baseHalfW = width * (0.18 + Math.pow(t1, 0.92) * 0.44);
-    const rightHalfW = baseHalfW * (1 + asym * (i % 2 === 0 ? 0.1 : -0.07));
-    const leftHalfW = baseHalfW * (1 - asym * (i % 2 === 0 ? 0.08 : -0.1));
-    const insetRatio = 0.44 - t0 * 0.06;
-    const midX = cx + lean * (1 - t1);
+  interface BoughSegment {
+    startX: number;
+    startY: number;
+    ctrlX: number;
+    ctrlY: number;
+    tipX: number;
+    tipY: number;
+    notchX: number;
+    notchY: number;
+  }
 
-    if (i === 0) {
-      rightPoints.push(`M ${fmt(topX)} ${fmt(topY)}`);
-    } else {
-      rightPoints.push(`L ${fmt(midX + rightHalfW * insetRatio)} ${fmt(tierTopY)}`);
+  const buildSide = (dir: 1 | -1): BoughSegment[] => {
+    const segs: BoughSegment[] = [];
+    let prevX = topX;
+    let prevY = topY;
+
+    for (let i = 0; i < tiers; i++) {
+      const u = (i + 1) / tiers; // 0..1 from spire toward base
+      // Slender upper third, gracefully fuller mid-lower body, slightly tucked bottom skirt
+      const baseProfile = 0.09 + Math.pow(u, 1.16) * 0.91;
+      const skirtTuck = u > 0.84 ? 1 - ((u - 0.84) / 0.16) * 0.14 : 1;
+
+      // Natural length variation + occasional subtle gap/short bough
+      const isGap = i > 0 && i < tiers - 1 && rng() < 0.17;
+      const lengthVar = isGap ? randomRange(rng, 0.64, 0.8) : randomRange(rng, 0.84, 1.18);
+      const halfW = width * 0.5 * baseProfile * skirtTuck * lengthVar;
+
+      // Subtle vertical stagger per bough while keeping monotonic downward progression
+      const idealTipY = topY + spireDrop + (i + 1) * tierStep;
+      const jitterY = randomRange(rng, -tierStep * 0.18, tierStep * 0.22);
+      const tipY = Math.max(prevY + tierStep * 0.45, Math.min(topY + crownHeight, idealTipY + jitterY));
+      const tipX = spineX(tipY) + dir * halfW;
+
+      // Gently drooping bough curve from inner notch to outer tip
+      const ctrlX = prevX + (tipX - prevX) * randomRange(rng, 0.52, 0.66);
+      const ctrlY = prevY + (tipY - prevY) * randomRange(rng, 0.18, 0.36);
+
+      // Crisp underside tuck back toward the trunk for the next bough
+      const insetRatio = randomRange(rng, 0.25, 0.42) * (1 - u * 0.15);
+      const tuckLift = tierStep * randomRange(rng, 0.04, 0.2);
+      const notchY = Math.max(prevY + tierStep * 0.25, tipY - tuckLift);
+      const notchX = spineX(notchY) + dir * halfW * insetRatio;
+
+      segs.push({
+        startX: prevX,
+        startY: prevY,
+        ctrlX,
+        ctrlY,
+        tipX,
+        tipY,
+        notchX,
+        notchY,
+      });
+
+      prevX = notchX;
+      prevY = notchY;
     }
-    rightPoints.push(`L ${fmt(midX + rightHalfW)} ${fmt(tierBotY)}`);
 
-    leftPoints.unshift(`L ${fmt(midX - leftHalfW)} ${fmt(tierBotY)}`);
-    if (i > 0) {
-      leftPoints.unshift(`L ${fmt(midX - leftHalfW * insetRatio)} ${fmt(tierTopY)}`);
+    return segs;
+  };
+
+  const rightBoughs = buildSide(1);
+  const leftBoughs = buildSide(-1);
+
+  const parts: string[] = [`M ${fmt(topX)} ${fmt(topY)}`];
+
+  // Right side: top spire down to bottom skirt
+  for (let i = 0; i < rightBoughs.length; i++) {
+    const b = rightBoughs[i];
+    parts.push(`Q ${fmt(b.ctrlX)} ${fmt(b.ctrlY)} ${fmt(b.tipX)} ${fmt(b.tipY)}`);
+    if (i < rightBoughs.length - 1) {
+      parts.push(`L ${fmt(b.notchX)} ${fmt(b.notchY)}`);
     }
   }
 
-  const trunkHalfW = Math.max(1.0, width * 0.085);
-  const trunkBottom = baseY + height * 0.14;
+  // Firmly seated trunk extending into the ridge so trees never float on steep slopes
+  const trunkHalfW = Math.max(1.0, width * 0.075);
+  const trunkTopY = topY + height * 0.87;
+  const trunkBottom = baseY + height * 0.22;
 
-  return [
-    ...rightPoints,
-    `L ${fmt(cx + trunkHalfW)} ${fmt(topY + height * 0.89)}`,
+  parts.push(
+    `L ${fmt(cx + trunkHalfW)} ${fmt(trunkTopY)}`,
     `L ${fmt(cx + trunkHalfW)} ${fmt(trunkBottom)}`,
     `L ${fmt(cx - trunkHalfW)} ${fmt(trunkBottom)}`,
-    `L ${fmt(cx - trunkHalfW)} ${fmt(topY + height * 0.89)}`,
-    ...leftPoints,
-    'Z',
-  ].join(' ');
+    `L ${fmt(cx - trunkHalfW)} ${fmt(trunkTopY)}`,
+  );
+
+  // Left side: bottom skirt back up to top spire (exact reverse of top-down boughs)
+  for (let i = leftBoughs.length - 1; i >= 0; i--) {
+    const b = leftBoughs[i];
+    parts.push(`L ${fmt(b.tipX)} ${fmt(b.tipY)}`);
+    parts.push(`Q ${fmt(b.ctrlX)} ${fmt(b.ctrlY)} ${fmt(b.startX)} ${fmt(b.startY)}`);
+  }
+
+  parts.push('Z');
+  return parts.join(' ');
 }
 
 interface WatchtowerResult {
@@ -1148,35 +1215,55 @@ export function renderWildernessSvg(
 
         const baseY = layer.sampleY(clampedX) + 5 * unit;
         const sizeScale = (0.46 + forestOrder * 0.36) * unit;
-        const treeH = randomRange(treeRng, 36, 78) * sizeScale;
-        const treeW = treeH * randomRange(treeRng, 0.32, 0.45);
-        const lean = randomRange(treeRng, -2.8, 2.8) * sizeScale;
-        const tiers = treeH > 54 * sizeScale ? 5 : 4;
-        const asym = randomRange(treeRng, -0.8, 0.8);
+        // Natural forest canopy distribution: dominant spire pines, medium trees & saplings
+        const canopyRoll = treeRng();
+        let heightMult: number;
+        let widthRatio: number;
+        let tiers: number;
+        if (canopyRoll > 0.84) {
+          // Tall dominant spire pine (~1.35x)
+          heightMult = randomRange(treeRng, 1.24, 1.44);
+          widthRatio = randomRange(treeRng, 0.25, 0.33);
+          tiers = Math.floor(randomRange(treeRng, 9, 11)); // 9..10
+        } else if (canopyRoll < 0.24) {
+          // Smaller forest sapling (~0.55x)
+          heightMult = randomRange(treeRng, 0.48, 0.64);
+          widthRatio = randomRange(treeRng, 0.31, 0.4);
+          tiers = Math.floor(randomRange(treeRng, 7, 9)); // 7..8
+        } else {
+          // Medium wilderness spruce/fir
+          heightMult = randomRange(treeRng, 0.82, 1.12);
+          widthRatio = randomRange(treeRng, 0.28, 0.37);
+          tiers = Math.floor(randomRange(treeRng, 7, 10)); // 7..9
+        }
 
-        treePaths.push(buildPineTreePath(clampedX, baseY, treeH, treeW, lean, tiers, asym));
+        const treeH = randomRange(treeRng, 46, 68) * sizeScale * heightMult;
+        const treeW = treeH * widthRatio;
+        const lean = randomRange(treeRng, -2.6, 2.6) * sizeScale;
+
+        treePaths.push(buildPineTreePath(clampedX, baseY, treeH, treeW, lean, tiers, treeRng));
       }
 
       // Add taller framing pines near the left & right foreground edges for poster depth
       if (i === fgLayerIndex) {
         const edgeRng = createRng(baseSeed + 9941);
         const leftSpecs = [
-          { nx: 0.015, h: 255, wRatio: 0.34 },
-          { nx: 0.052, h: 195, wRatio: 0.36 },
-          { nx: 0.095, h: 145, wRatio: 0.38 },
+          { nx: 0.015, h: 262, wRatio: 0.3, tiers: 12 },
+          { nx: 0.052, h: 202, wRatio: 0.32, tiers: 11 },
+          { nx: 0.095, h: 150, wRatio: 0.34, tiers: 10 },
         ];
         const rightSpecs = [
-          { nx: 0.985, h: 265, wRatio: 0.34 },
-          { nx: 0.946, h: 205, wRatio: 0.36 },
-          { nx: 0.902, h: 148, wRatio: 0.38 },
+          { nx: 0.985, h: 272, wRatio: 0.3, tiers: 12 },
+          { nx: 0.946, h: 210, wRatio: 0.32, tiers: 11 },
+          { nx: 0.902, h: 152, wRatio: 0.34, tiers: 10 },
         ];
         for (const spec of [...leftSpecs, ...rightSpecs]) {
           const ex = width * spec.nx + randomRange(edgeRng, -8, 8) * unit;
           const ey = layer.sampleY(ex) + 22 * unit;
           const eh = spec.h * unit * (0.78 + config.treeDensity * 0.32);
           const ew = eh * spec.wRatio;
-          const lean = (spec.nx < 0.5 ? 1 : -1) * randomRange(edgeRng, 1, 4) * unit;
-          treePaths.push(buildPineTreePath(ex, ey, eh, ew, lean, 6, randomRange(edgeRng, -0.6, 0.6)));
+          const lean = (spec.nx < 0.5 ? 1 : -1) * randomRange(edgeRng, 1, 3.6) * unit;
+          treePaths.push(buildPineTreePath(ex, ey, eh, ew, lean, spec.tiers, edgeRng));
         }
       }
 

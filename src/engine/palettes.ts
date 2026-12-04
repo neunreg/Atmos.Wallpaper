@@ -350,6 +350,69 @@ export function getTimeOfDayPalette(hour: number): ColorPalette {
 }
 
 /**
+ * Applies a subtle, tasteful time-of-day brightness/warmth modulation (12–18% max)
+ * to a curated palette so its chosen color identity remains unmistakably intact
+ * while still feeling alive as the clock progresses.
+ */
+export function applyTimeLightingToPalette(
+  palette: ColorPalette,
+  timeOfDay: number,
+): ColorPalette {
+  const h = ((timeOfDay % 24) + 24) % 24;
+
+  // Smooth night deepening factor (0 during day, 1 at deep night)
+  let nightWeight = 0;
+  if (h >= 21.5 || h <= 4.5) {
+    nightWeight = 1;
+  } else if (h > 4.5 && h < 7.2) {
+    nightWeight = 1 - (h - 4.5) / 2.7;
+  } else if (h > 18.2 && h < 21.5) {
+    nightWeight = (h - 18.2) / 3.3;
+  }
+
+  // Gentle golden-hour warmth peaking near dawn (~6:00) and dusk (~19:00)
+  const dawnBell = Math.exp(-Math.pow((h - 6.0) / 1.4, 2));
+  const duskBell = Math.exp(-Math.pow((h - 19.0) / 1.6, 2));
+  const warmthWeight = Math.min(1, Math.max(dawnBell, duskBell));
+
+  if (nightWeight < 0.02 && warmthWeight < 0.02) {
+    return palette;
+  }
+
+  let mod = palette;
+
+  if (warmthWeight >= 0.02) {
+    const wSky = warmthWeight * 0.14;
+    const wTop = warmthWeight * 0.06;
+    const wRidge = warmthWeight * 0.05;
+    mod = {
+      ...mod,
+      skyTop: lerpColor(mod.skyTop, '#6e3a52', wTop),
+      skyMid: lerpColor(mod.skyMid, '#f29e6b', wSky * 0.85),
+      skyHorizon: lerpColor(mod.skyHorizon, '#ffc27a', wSky),
+      celestialGlow: lerpColor(mod.celestialGlow, '#ffa65c', wSky),
+      mistColor: lerpColor(mod.mistColor, '#ffbe82', wSky * 0.9),
+      ridges: mod.ridges.map((c) => lerpColor(c, '#6b323d', wRidge)) as ColorPalette['ridges'],
+    };
+  }
+
+  if (nightWeight >= 0.02) {
+    const nSky = nightWeight * 0.16;
+    const nRidge = nightWeight * 0.12;
+    mod = {
+      ...mod,
+      skyTop: lerpColor(mod.skyTop, '#081024', nSky),
+      skyMid: lerpColor(mod.skyMid, '#0d1936', nSky),
+      skyHorizon: lerpColor(mod.skyHorizon, '#17284a', nSky * 0.9),
+      mistColor: lerpColor(mod.mistColor, '#1c3154', nSky * 0.85),
+      ridges: mod.ridges.map((c) => lerpColor(c, '#060c1a', nRidge)) as ColorPalette['ridges'],
+    };
+  }
+
+  return mod;
+}
+
+/**
  * Resolves the active palette given paletteId, timeOfDay, weather mood, and optional hueShift.
  */
 export function resolvePalette(
@@ -361,7 +424,10 @@ export function resolvePalette(
   const base =
     paletteId === 'dynamic'
       ? getTimeOfDayPalette(timeOfDay)
-      : (CURATED_PALETTES[paletteId] ?? CURATED_PALETTES['glacier-watch']);
+      : applyTimeLightingToPalette(
+          CURATED_PALETTES[paletteId] ?? CURATED_PALETTES['glacier-watch'],
+          timeOfDay,
+        );
 
   let graded = base;
   if (weather === 'overcast' || weather === 'rain') {

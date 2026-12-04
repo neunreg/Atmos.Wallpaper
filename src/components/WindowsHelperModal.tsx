@@ -1,45 +1,80 @@
-import { useState } from 'react';
-import { Check, Copy, Download, Monitor, Terminal, X } from 'lucide-react';
-import { downloadTextFile, generateWindowsApplyScript } from '../utils/export';
+import { useEffect, useState } from 'react';
+import {
+  Check,
+  Clock,
+  CloudSun,
+  Copy,
+  Cpu,
+  Download,
+  FileJson,
+  HardDrive,
+  Monitor,
+  Terminal,
+  X,
+} from 'lucide-react';
+import type { LiveWeatherData, SceneConfig } from '../types/scene';
+import { DEFAULT_SCENE_CONFIG } from '../types/scene';
+import { downloadTextFile } from '../utils/export';
 
 interface WindowsHelperModalProps {
   isOpen: boolean;
   onClose: () => void;
   onDownloadCurrentPng: () => Promise<void>;
+  config?: SceneConfig;
+  liveWeather?: LiveWeatherData | null;
 }
 
 export function WindowsHelperModal({
   isOpen,
   onClose,
   onDownloadCurrentPng,
+  config,
+  liveWeather,
 }: WindowsHelperModalProps) {
-  const [wallpaperFolder, setWallpaperFolder] = useState('$env:USERPROFILE\\Downloads');
-  const [enableDailyRotation, setEnableDailyRotation] = useState(true);
-  const [rotationHour, setRotationHour] = useState(8);
-  const [copied, setCopied] = useState(false);
+  const [cityOverride, setCityOverride] = useState(liveWeather?.locationName ?? '');
+  const [syncTime, setSyncTime] = useState(true);
+  const [syncWeather, setSyncWeather] = useState(true);
+  const [copiedId, setCopiedId] = useState<'test' | 'install' | 'path' | null>(null);
+  const [downloadedConfig, setDownloadedConfig] = useState(false);
+
+  useEffect(() => {
+    if (liveWeather?.locationName) {
+      setCityOverride(liveWeather.locationName);
+    }
+  }, [liveWeather?.locationName]);
 
   if (!isOpen) return null;
 
-  const script = generateWindowsApplyScript({
-    wallpaperFolder,
-    enableDailyRotation,
-    rotationHour,
-  });
+  const activeConfig = config ?? DEFAULT_SCENE_CONFIG;
+  const configTargetPath = '%LOCALAPPDATA%\\RidgeCraft\\config.json';
+  const testCommand = 'npm run sync -- --force';
+  const installCommand =
+    'powershell -ExecutionPolicy Bypass -File scripts\\install-live-sync.ps1 -IntervalMinutes 20';
 
-  const oneLiner = `powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\\Downloads\\apply-ridgecraft-wallpaper.ps1"`;
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(oneLiner);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async (id: 'test' | 'install' | 'path', text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
   };
 
-  const handleDownloadScript = () => {
+  const handleDownloadConfig = () => {
+    const trimmedCity = cityOverride.trim();
+    const payload = {
+      ...activeConfig,
+      liveTimeSync: syncTime,
+      liveSync: {
+        ...(trimmedCity ? { city: trimmedCity } : {}),
+        syncTime,
+        syncWeather,
+      },
+    };
     downloadTextFile(
-      'apply-ridgecraft-wallpaper.ps1',
-      script,
-      'text/plain;charset=utf-8',
+      'config.json',
+      `${JSON.stringify(payload, null, 2)}\n`,
+      'application/json;charset=utf-8',
     );
+    setDownloadedConfig(true);
+    setTimeout(() => setDownloadedConfig(false), 2200);
   };
 
   return (
@@ -51,17 +86,24 @@ export function WindowsHelperModal({
         className="acrylic-panel relative w-full max-w-2xl overflow-hidden rounded-3xl text-zinc-100"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header */}
         <div className="flex items-center justify-between border-b border-white/12 px-6 py-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/18 text-amber-300 ring-1 ring-amber-400/30">
               <Monitor className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-white">
-                Windows Auto-Apply & Daily Rotation
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-white">
+                  Live Time &amp; Weather Auto-Sync
+                </h2>
+                <span className="rounded-full bg-emerald-500/18 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
+                  0 MB Idle RAM
+                </span>
+              </div>
               <p className="text-sm text-zinc-300/80">
-                Apply your RidgeCraft wallpaper directly to your Windows desktop via PowerShell
+                Keep your exact scene synced to your local clock &amp; weather via Windows Task
+                Scheduler
               </p>
             </div>
           </div>
@@ -74,106 +116,185 @@ export function WindowsHelperModal({
           </button>
         </div>
 
-        <div className="max-h-[75vh] space-y-5 overflow-y-auto px-6 py-5">
-          {/* Step 1 */}
-          <div className="acrylic-surface rounded-2xl p-4">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
-                Step 1 — Export your wallpaper
-              </span>
+        <div className="max-h-[76vh] space-y-4 overflow-y-auto px-6 py-5">
+          {/* Step 1: Download config.json */}
+          <div className="acrylic-surface space-y-3.5 rounded-2xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
+                  Step 1 — Save your exact scene config
+                </span>
+                <p className="mt-1 text-xs text-zinc-300/85">
+                  Preserves seed{' '}
+                  <code className="rounded bg-white/10 px-1.5 py-0.5 text-amber-200">
+                    {activeConfig.seed}
+                  </code>
+                  , style{' '}
+                  <code className="rounded bg-white/10 px-1.5 py-0.5 text-zinc-100">
+                    {activeConfig.style}
+                  </code>
+                  , and palette{' '}
+                  <code className="rounded bg-white/10 px-1.5 py-0.5 text-zinc-100">
+                    {activeConfig.paletteId}
+                  </code>
+                  .
+                </p>
+              </div>
               <button
-                onClick={() => void onDownloadCurrentPng()}
+                onClick={handleDownloadConfig}
                 className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
               >
-                <Download className="h-4 w-4" />
-                Download Current PNG
+                {downloadedConfig ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <FileJson className="h-4 w-4" />
+                )}
+                {downloadedConfig ? 'Downloaded config.json' : 'Download config.json'}
               </button>
             </div>
-            <p className="text-sm text-zinc-300">
-              Save one or more <code className="text-amber-200">ridgecraft-*.png</code> wallpapers
-              into your chosen folder.
-            </p>
-          </div>
 
-          {/* Step 2 */}
-          <div className="acrylic-surface space-y-4 rounded-2xl p-4">
-            <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
-              Step 2 — Configure & download helper script
-            </span>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block space-y-1.5">
-                <span className="text-sm text-zinc-300">Wallpaper Folder</span>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="flex items-center gap-1.5 text-xs text-zinc-300">
+                  <CloudSun className="h-3.5 w-3.5 text-amber-300" />
+                  Weather City (optional)
+                </span>
                 <input
                   type="text"
-                  value={wallpaperFolder}
-                  onChange={(e) => setWallpaperFolder(e.target.value)}
-                  className="w-full rounded-xl border border-white/12 bg-black/35 px-3.5 py-2 font-mono text-sm text-zinc-100 focus:border-amber-400 focus:outline-none"
+                  value={cityOverride}
+                  onChange={(e) => setCityOverride(e.target.value)}
+                  placeholder="e.g. Seattle, Zurich, Tokyo"
+                  className="w-full rounded-xl border border-white/12 bg-black/35 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
                 />
               </label>
 
-              <label className="block space-y-1.5">
-                <span className="text-sm text-zinc-300">Daily Rotation Hour</span>
-                <div className="flex items-center gap-3 pt-1.5">
+              <div className="flex flex-col justify-end gap-2 pb-1">
+                <label className="flex items-center gap-2 text-xs text-zinc-200">
                   <input
                     type="checkbox"
-                    checked={enableDailyRotation}
-                    onChange={(e) => setEnableDailyRotation(e.target.checked)}
+                    checked={syncTime}
+                    onChange={(e) => setSyncTime(e.target.checked)}
                     className="h-4 w-4 rounded accent-amber-500"
                   />
-                  <span className="text-sm text-zinc-200">Task Scheduler snippet</span>
-                  {enableDailyRotation && (
-                    <select
-                      value={rotationHour}
-                      onChange={(e) => setRotationHour(Number(e.target.value))}
-                      className="ml-auto rounded-xl border border-white/12 bg-zinc-900/90 px-2.5 py-1.5 text-sm text-zinc-100 focus:border-amber-400 focus:outline-none"
-                    >
-                      {Array.from({ length: 24 }, (_, h) => (
-                        <option key={h} value={h}>
-                          {String(h).padStart(2, '0')}:00
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <button
-                onClick={handleDownloadScript}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/16"
-              >
-                <Download className="h-4 w-4" />
-                Download apply-ridgecraft-wallpaper.ps1
-              </button>
-              <button
-                onClick={() => void handleCopy()}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/12 bg-black/30 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:text-white"
-              >
-                {copied ? (
-                  <Check className="h-4 w-4 text-emerald-400" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-                {copied ? 'Command Copied!' : 'Copy Run Command'}
-              </button>
-            </div>
-
-            <div className="rounded-xl border border-white/10 bg-black/45 p-3.5 font-mono text-xs text-zinc-200">
-              <div className="mb-1.5 flex items-center gap-1.5 text-zinc-400">
-                <Terminal className="h-3.5 w-3.5" />
-                PowerShell quick-run
+                  <Clock className="h-3.5 w-3.5 text-amber-300" />
+                  Sync local time of day automatically
+                </label>
+                <label className="flex items-center gap-2 text-xs text-zinc-200">
+                  <input
+                    type="checkbox"
+                    checked={syncWeather}
+                    onChange={(e) => setSyncWeather(e.target.checked)}
+                    className="h-4 w-4 rounded accent-amber-500"
+                  />
+                  <CloudSun className="h-3.5 w-3.5 text-amber-300" />
+                  Sync live Open-Meteo weather (offline fallback)
+                </label>
               </div>
-              <div className="break-all text-amber-200">{oneLiner}</div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-xs text-zinc-300">
+              <span>
+                Drop the downloaded file at{' '}
+                <code className="font-mono text-amber-200">{configTargetPath}</code>
+              </span>
+              <button
+                onClick={() => void handleCopy('path', configTargetPath)}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-white/14 hover:text-white"
+              >
+                {copiedId === 'path' ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copiedId === 'path' ? 'Copied' : 'Copy Path'}
+              </button>
             </div>
           </div>
 
-          {/* Phase 2 Roadmap Note */}
-          <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-3.5 text-sm text-amber-100/90">
-            <strong>Phase 2 Desktop App Ready:</strong> RidgeCraft&apos;s pure SVG engine is
-            decoupled from the browser so it can be wrapped in <strong>Tauri</strong> for 1-click
-            native system-tray wallpaper updates without PowerShell.
+          {/* Step 2: Test & Install Scheduled Task */}
+          <div className="acrylic-surface space-y-3.5 rounded-2xl p-4">
+            <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
+              Step 2 — Test once &amp; enable 20-minute background sync
+            </span>
+
+            {/* Command 1: Test immediately */}
+            <div className="rounded-xl border border-white/10 bg-black/45 p-3 font-mono text-xs text-zinc-200">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-sans text-zinc-400">
+                  <Terminal className="h-3.5 w-3.5" />
+                  Test immediately (renders &amp; applies now)
+                </span>
+                <button
+                  onClick={() => void handleCopy('test', testCommand)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 font-sans text-xs font-medium text-zinc-200 transition hover:bg-white/15 hover:text-white"
+                >
+                  {copiedId === 'test' ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  {copiedId === 'test' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <div className="break-all text-amber-200">{testCommand}</div>
+            </div>
+
+            {/* Command 2: Install Windows Scheduled Task */}
+            <div className="rounded-xl border border-white/10 bg-black/45 p-3 font-mono text-xs text-zinc-200">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-sans text-zinc-400">
+                  <Terminal className="h-3.5 w-3.5" />
+                  Install hidden 20-minute Windows Scheduled Task
+                </span>
+                <button
+                  onClick={() => void handleCopy('install', installCommand)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 font-sans text-xs font-medium text-zinc-200 transition hover:bg-white/15 hover:text-white"
+                >
+                  {copiedId === 'install' ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  {copiedId === 'install' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <div className="break-all text-amber-200">{installCommand}</div>
+            </div>
+
+            {/* Zero-bloat highlights */}
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-400/20 bg-emerald-500/8 px-3 py-2.5 text-xs text-emerald-100/90">
+                <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                <span>
+                  <strong>0 MB idle RAM:</strong> Runs silently for ~0.5s every 20 min, skips if
+                  unchanged, then exits completely.
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/20 bg-amber-500/8 px-3 py-2.5 text-xs text-amber-100/90">
+                <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                <span>
+                  <strong>Zero disk bloat:</strong> Auto-deletes the previous image via 2-slot
+                  ping-pong overwrite (only 1 PNG ever kept).
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Static Export Fallback */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/5 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-white">Just want a static image?</p>
+              <p className="text-xs text-zinc-400">
+                Export your current frame as a crisp full-resolution PNG.
+              </p>
+            </div>
+            <button
+              onClick={() => void onDownloadCurrentPng()}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-white/18"
+            >
+              <Download className="h-4 w-4" />
+              Download Current PNG
+            </button>
           </div>
         </div>
       </div>

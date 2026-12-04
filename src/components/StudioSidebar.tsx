@@ -468,7 +468,6 @@ export function StudioSidebar({
                   onChange({
                     timeOfDay: Number(e.target.value),
                     liveTimeSync: false,
-                    paletteId: 'dynamic',
                   })
                 }
                 className="w-full"
@@ -482,7 +481,6 @@ export function StudioSidebar({
                       onChange({
                         timeOfDay: preset.hour,
                         liveTimeSync: false,
-                        paletteId: 'dynamic',
                       })
                     }
                     className="rounded-xl border border-white/10 bg-black/25 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-200"
@@ -495,12 +493,11 @@ export function StudioSidebar({
               <div className="border-t border-white/10 pt-2">
                 <ToggleRow
                   label="Sync to Live Clock"
-                  description="Lighting shifts smoothly throughout your day"
+                  description="Sun, stars & subtle lighting follow your clock while keeping your palette"
                   checked={config.liveTimeSync}
                   onToggle={(next) =>
                     onChange({
                       liveTimeSync: next,
-                      ...(next ? { paletteId: 'dynamic' } : {}),
                     })
                   }
                 />
@@ -621,7 +618,7 @@ export function StudioSidebar({
                   <button
                     key={pal.id}
                     onClick={() =>
-                      onChange({ paletteId: pal.id as PaletteId, liveTimeSync: false })
+                      onChange({ paletteId: pal.id as PaletteId })
                     }
                     className={`w-full rounded-2xl border p-3.5 text-left transition ${
                       selected
