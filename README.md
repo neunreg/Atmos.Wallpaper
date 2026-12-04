@@ -1,85 +1,108 @@
+<div align="center">
+
 # RidgeCraft
 
-**Procedural Firewatch-inspired desktop wallpaper studio** built with React, TypeScript, Tailwind CSS, and a resolution-independent SVG terrain engine.
+**Procedural Firewatch-inspired Windows desktop wallpaper studio with live time-of-day lighting, real-time weather, and a lightweight system tray app.**
 
-Craft clean, atmospheric layered landscapes that adapt to the **time of day**, **live local weather**, and your exact monitor aspect ratio — from 1080p to 4K, 21:9 ultrawide, and 32:9 dual-monitor setups.
+[![Latest Release](https://img.shields.io/github/v/release/neunreg/ridgecraft?label=Download%20Windows%20App&color=f59e0b&style=for-the-badge)](https://github.com/neunreg/ridgecraft/releases/latest)
+[![Live Web Studio](https://img.shields.io/badge/Try%20in%20Browser-GitHub%20Pages-2563eb?style=for-the-badge)](https://neunreg.github.io/ridgecraft/)
+[![CI](https://img.shields.io/github/actions/workflow/status/neunreg/ridgecraft/ci.yml?label=CI&style=for-the-badge)](https://github.com/neunreg/ridgecraft/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
 
-## Features
+</div>
 
-- **Procedural Layered SVG Engine** — Deterministic seeded fractal mountain ridges, clustered pine forest silhouettes, atmospheric valley mist, stylized clouds, starfields, and subtle poster film grain. Razor-sharp at any resolution.
-- **Live Time-of-Day Lighting** — Smooth 24-hour atmospheric palette interpolation (dawn → midday → golden hour → Firewatch dusk → starry night) with optional real-clock sync.
-- **Live Local Weather Sync** — Connects to the free, keyless [Open-Meteo](https://open-meteo.com/) API via geolocation or city search to reflect clear skies, mist, overcast clouds, rain, snow, or storms.
-- **Interactive Scene & Palette Studio** — Switch between dynamic lighting and 7 curated Firewatch-style palettes, adjust hue shift, ridge count, forest density, mist, grain, and toggle landmarks (**Fire Lookout Watchtower** with glowing night window, **Alpine Cabin**, soaring birds).
-- **Multi-Monitor & High-Res Export** — 1-click export to **PNG** (1080p, 1440p, 4K, 21:9, 32:9, Dual 1080p, Mobile) or infinite-resolution **SVG**.
-- **Windows Auto-Apply & Daily Rotation** — Built-in helper generates an auditable PowerShell script (`apply-ridgecraft-wallpaper.ps1`) to set your Windows desktop wallpaper directly and optionally schedule daily rotation.
-- **Shareable URLs & Local Gallery** — Every scene encodes into URL query parameters for easy bookmarking/sharing, plus a local favorites gallery.
+---
+
+## Install on Windows (Recommended)
+
+### Option 1 — 1-Click Installer (~3 MB, No Admin Required)
+
+1. Go to the **[Latest Release](https://github.com/neunreg/ridgecraft/releases/latest)** page.
+2. Under **Assets**, download **`RidgeCraft_*_x64-setup.exe`** *(or `.msi` if you prefer standard Windows Installer)*.
+3. Double-click the installer to install RidgeCraft.
+   > **Note on Windows SmartScreen:** Because RidgeCraft is a free, unsigned open-source app, Windows Defender may show *"Windows protected your PC"*. Click **More info → Run anyway** to proceed.
+4. Open **RidgeCraft**, pick your favorite **style, seed, and color palette**, and click **Apply to Desktop**.
+5. Click **Windows** in the bottom bar to turn on **Live Auto-Refresh** (time & weather) and **Launch at Windows Startup**.
+
+### Option 2 — 1-Line PowerShell Quick Install
+
+Paste this into PowerShell to download and launch the latest Windows installer automatically:
+
+```powershell
+$r = Invoke-RestMethod "https://api.github.com/repos/neunreg/ridgecraft/releases/latest"
+$a = $r.assets | Where-Object { $_.name -like "*-setup.exe" } | Select-Object -First 1
+$out = "$env:TEMP\$($a.name)"; Invoke-WebRequest $a.browser_download_url -OutFile $out; Start-Process $out
+```
+
+### Option 3 — Try in Your Browser (Zero Install)
+
+Open the live web version at **[neunreg.github.io/ridgecraft](https://neunreg.github.io/ridgecraft/)** to design scenes and export 4K / ultrawide PNG or SVG wallpapers.
+
+---
+
+## Why RidgeCraft?
+
+- **Two Clean Procedural Styles:** **Firewatch Lookout** (4-bay lattice watchtower, grounded utility poles, winding valley river, organic evergreens, volumetric multi-layer clouds) and **Horizon Lake** (giant sunset, rolling hills, shimmering water reflection, solitary rowboat).
+- **Live Time & Weather — Keeps Your Seed & Colors:** Automatically shifts lighting, sun/moon arc, stars, watchtower glow, and live local weather (via keyless [Open-Meteo](https://open-meteo.com/)) while preserving your exact seed and color palette.
+- **Lightweight System Tray App:** Closing the window hides RidgeCraft quietly in the Windows system tray. Right-click the tray icon anytime to **Open Studio**, **Apply Wallpaper Now**, or **Quit**.
+- **Zero Disk Bloat:** Uses a 2-slot ping-pong (`wallpaper-a.png` ↔ `wallpaper-b.png`) in `%LOCALAPPDATA%\RidgeCraft\` and **immediately deletes the previous image** — always only 1 PNG on disk.
+- **Any Monitor Ratio:** Export or apply natively in 1080p, 1440p, 4K UHD, 21:9 Ultrawide, 32:9 Super Ultrawide, Dual 1080p, or Mobile.
+
+---
 
 ## Keyboard Shortcuts
 
 | Key | Action |
 | --- | --- |
 | `Space` | Roll a new random world seed |
-| `H` | Toggle clean full-screen desktop preview (Zen Mode) |
+| `H` | Toggle full-screen desktop preview (Zen Mode) |
 | `Esc` | Exit desktop preview |
 
-## Getting Started
+---
 
+<details>
+<summary><strong>For Developers: Build from Source & Publish Releases</strong></summary>
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) 20+
+- [Rust & Cargo](https://rustup.rs/) (required only for building the native Tauri desktop app)
+
+### Local Development
 ```bash
-# Install dependencies
+git clone https://github.com/neunreg/ridgecraft.git
+cd ridgecraft
 npm install
 
-# Start the development server
+# Run web studio in browser (http://localhost:5173)
 npm run dev
 
-# Run typecheck, lint, tests, and production build
+# Run native Windows desktop app with system tray
+npm run desktop:dev
+```
+
+### Build Standalone Windows Installers (`.exe` & `.msi`)
+```bash
+npm run desktop:build
+```
+Outputs are created in `src-tauri/target/release/bundle/nsis/` and `src-tauri/target/release/bundle/msi/`.
+
+### Verification Checks
+```bash
 npm run typecheck
 npm run lint
 npm test
 npm run build
 ```
 
-## Desktop App (Windows System Tray)
-
-RidgeCraft also ships as a lightweight native **Windows Desktop App** (Tauri) with standalone **NSIS `.exe`** and **`.msi`** installers:
-
-- **Quiet System Tray** — Closing the window minimizes RidgeCraft quietly to the Windows system tray (right-click the tray icon to reopen, refresh now, or quit).
-- **1-Click Native Desktop Apply** — Renders and applies your wallpaper directly to Windows via native `SystemParametersInfoW` with zero PowerShell popups.
-- **Live Time & Weather Auto-Refresh** — Periodically updates lighting and local weather in the background while preserving your exact **world seed**, **color palette**, and scene customizations.
-- **Zero Disk Clutter** — Automatically deletes the previous wallpaper PNG on every refresh using a clean 2-slot ping-pong file swap.
-- **Launch at Windows Startup** — Optional autostart toggle so your living landscape resumes automatically on login.
-
-### Running & Building the Desktop App
-
+### Publish a New GitHub Release
+Push a version tag matching `v*` to build and publish Windows installers automatically via GitHub Actions:
 ```bash
-# Run the native desktop app in development mode
-npm run desktop:dev
-
-# Build standalone Windows installers (.exe NSIS and .msi)
-npm run desktop:build
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
-### Automated GitHub Releases
+</details>
 
-Pushing a version tag (e.g. `v0.2.0`) automatically triggers `.github/workflows/release.yml` on `windows-latest` to build and attach the standalone `.exe` and `.msi` installers to a new GitHub Release:
+## Contributing & License
 
-```bash
-git tag v0.2.0 && git push --tags
-```
-
-You can also trigger a release build manually from the GitHub **Actions** tab via `workflow_dispatch`.
-
-## Architecture & Roadmap
-
-RidgeCraft's procedural engine (`src/engine/`) is pure, zero-DOM TypeScript so it runs identically in the browser, Node/Vitest, and the native **Tauri** desktop app.
-
-- [x] **Phase 1:** Web Studio, live time-of-day & Open-Meteo weather sync, 4K/ultrawide PNG & SVG export, Windows PowerShell auto-apply helper, GitHub Actions CI + Pages deploy.
-- [x] **Phase 2:** Native Windows system-tray desktop app via Tauri (`tauri-plugin-autostart`, native `SystemParametersInfoW` apply, live background time & weather refresh, 2-slot ping-pong cleanup, automated `.exe`/`.msi` GitHub Releases).
-- [ ] **Phase 3:** Custom palette editor, multi-monitor split export, and animated WebM/Wallpaper Engine export.
-
-## Contributing
-
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-## License
-
-MIT — see [LICENSE](LICENSE) for details.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE).

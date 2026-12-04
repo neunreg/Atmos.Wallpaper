@@ -43,12 +43,15 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'RidgeCraft v__VERSION__'
           releaseBody: |
-            ## RidgeCraft Desktop App (Windows)
+            ## How to Install (Windows 10 / 11)
 
-            Download and run either standalone installer below:
-            - **NSIS Setup (`.exe`)** — Recommended quick installer for Windows
-            - **Windows Installer (`.msi`)** — Standard MSI package
+            1. Download **`RidgeCraft___VERSION___x64-setup.exe`** below *(recommended — ~3 MB, no admin required)*.
+            2. Double-click to install. *(If Windows SmartScreen appears for unsigned open-source apps, click **More info → Run anyway**.)*
+            3. Launch **RidgeCraft**, pick your favorite style/seed/colors, and click **Windows** in the bottom bar to enable **Live Auto-Refresh** and **Launch at Startup**.
 
-            Closes quietly to the Windows system tray, applies your live Firewatch wallpaper natively in 1 click, and auto-refreshes time-of-day & local weather while keeping your exact seed and color palette.
+            ### Highlights
+            - Closes quietly to the **Windows System Tray** (left-click to reopen, right-click for **Apply Wallpaper Now** or **Quit**).
+            - Refreshes live time-of-day & local weather while **keeping your exact seed and color palette**.
+            - **Zero disk bloat:** automatically deletes the previous wallpaper PNG on every update.
           releaseDraft: false
           prerelease: false
