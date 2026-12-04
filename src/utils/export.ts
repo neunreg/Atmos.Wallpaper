@@ -14,7 +14,11 @@ export function downloadTextFile(filename: string, content: string, mimeType: st
 }
 
 export function downloadSvg(svg: string, seed: string, resolutionId: string): void {
-  downloadTextFile(`ridgecraft-${seed}-${resolutionId}.svg`, svg, 'image/svg+xml;charset=utf-8');
+  downloadTextFile(
+    `atmos-wallpaper-${seed}-${resolutionId}.svg`,
+    svg,
+    'image/svg+xml;charset=utf-8',
+  );
 }
 
 export async function downloadPng(
@@ -54,7 +58,7 @@ export async function downloadPng(
     const pngUrl = URL.createObjectURL(pngBlob);
     const link = document.createElement('a');
     link.href = pngUrl;
-    link.download = `ridgecraft-${seed}-${resolutionId}-${width}x${height}.png`;
+    link.download = `atmos-wallpaper-${seed}-${resolutionId}-${width}x${height}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -78,6 +82,19 @@ const VALID_PALETTES = [
   'aurora-borealis',
 ];
 
+function parseNumericParam(
+  params: URLSearchParams,
+  key: string,
+  min: number,
+  max: number,
+): number | undefined {
+  const raw = params.get(key);
+  if (raw === null || raw.trim() === '') return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min || value > max) return undefined;
+  return value;
+}
+
 /**
  * Encodes key SceneConfig parameters into URL query string for easy sharing.
  */
@@ -87,6 +104,7 @@ export function encodeSceneToQuery(config: SceneConfig): string {
   params.set('seed', config.seed);
   params.set('palette', config.paletteId);
   params.set('time', config.timeOfDay.toFixed(2));
+  params.set('live', config.liveTimeSync ? '1' : '0');
   params.set('weather', config.weather);
   params.set('ridges', String(config.ridgeCount));
   params.set('trees', config.treeDensity.toFixed(2));
@@ -95,6 +113,9 @@ export function encodeSceneToQuery(config: SceneConfig): string {
   params.set('landmark', config.landmark);
   params.set('lines', config.showPowerLines ? '1' : '0');
   params.set('river', config.showRiver ? '1' : '0');
+  params.set('birds', config.showBirds ? '1' : '0');
+  params.set('clouds', config.showClouds ? '1' : '0');
+  params.set('stars', config.showStars ? '1' : '0');
   params.set('boat', config.showBoat ? '1' : '0');
   params.set('res', config.resolutionId);
   if (config.hueShift !== 0) params.set('hue', String(Math.round(config.hueShift)));
@@ -118,25 +139,28 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
     partial.paletteId = palette as SceneConfig['paletteId'];
   }
 
-  const time = Number(params.get('time'));
-  if (Number.isFinite(time) && time >= 0 && time <= 24) partial.timeOfDay = time;
+  const time = parseNumericParam(params, 'time', 0, 24);
+  if (time !== undefined) partial.timeOfDay = time;
+
+  const live = params.get('live');
+  if (live === '0' || live === '1') partial.liveTimeSync = live === '1';
 
   const weather = params.get('weather');
   if (weather && ['clear', 'mist', 'overcast', 'rain', 'snow', 'storm'].includes(weather)) {
     partial.weather = weather as SceneConfig['weather'];
   }
 
-  const ridges = Number(params.get('ridges'));
-  if (Number.isFinite(ridges) && ridges >= 4 && ridges <= 6) partial.ridgeCount = ridges;
+  const ridges = parseNumericParam(params, 'ridges', 4, 6);
+  if (ridges !== undefined) partial.ridgeCount = ridges;
 
-  const trees = Number(params.get('trees'));
-  if (Number.isFinite(trees) && trees >= 0 && trees <= 1) partial.treeDensity = trees;
+  const trees = parseNumericParam(params, 'trees', 0, 1);
+  if (trees !== undefined) partial.treeDensity = trees;
 
-  const mist = Number(params.get('mist'));
-  if (Number.isFinite(mist) && mist >= 0 && mist <= 1) partial.mistIntensity = mist;
+  const mist = parseNumericParam(params, 'mist', 0, 1);
+  if (mist !== undefined) partial.mistIntensity = mist;
 
-  const grain = Number(params.get('grain'));
-  if (Number.isFinite(grain) && grain >= 0 && grain <= 1) partial.grainIntensity = grain;
+  const grain = parseNumericParam(params, 'grain', 0, 1);
+  if (grain !== undefined) partial.grainIntensity = grain;
 
   const landmark = params.get('landmark');
   if (landmark && ['watchtower', 'cabin', 'hiker', 'none'].includes(landmark)) {
@@ -149,80 +173,27 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
   const river = params.get('river');
   if (river === '0' || river === '1') partial.showRiver = river === '1';
 
+  const birds = params.get('birds');
+  if (birds === '0' || birds === '1') partial.showBirds = birds === '1';
+
+  const clouds = params.get('clouds');
+  if (clouds === '0' || clouds === '1') partial.showClouds = clouds === '1';
+
+  const stars = params.get('stars');
+  if (stars === '0' || stars === '1') partial.showStars = stars === '1';
+
   const boat = params.get('boat');
   if (boat === '0' || boat === '1') partial.showBoat = boat === '1';
 
   const res = params.get('res');
   if (res) partial.resolutionId = res;
 
-  const hue = Number(params.get('hue'));
-  if (Number.isFinite(hue) && hue >= -180 && hue <= 180) partial.hueShift = hue;
+  const hue = parseNumericParam(params, 'hue', -180, 180);
+  if (hue !== undefined) partial.hueShift = hue;
 
   return partial;
 }
 
 export function mergeWithDefaultConfig(partial: Partial<SceneConfig>): SceneConfig {
   return { ...DEFAULT_SCENE_CONFIG, ...partial };
-}
-
-/**
- * Generates a clean, auditable Windows PowerShell script that applies the latest
- * downloaded RidgeCraft PNG wallpaper to the Windows desktop and optionally registers
- * a daily refresh reminder / rotation task.
- */
-export function generateWindowsApplyScript(options: {
-  wallpaperFolder: string;
-  enableDailyRotation: boolean;
-  rotationHour: number;
-}): string {
-  const folder = options.wallpaperFolder.replace(/"/g, '');
-  const hourStr = String(options.rotationHour).padStart(2, '0') + ':00';
-
-  return `# RidgeCraft — Windows Desktop Wallpaper Helper
-# Applies the latest RidgeCraft PNG wallpaper in "${folder}" to your Windows desktop.
-
-param(
-    [string]$Folder = "${folder}",
-    [switch]$Random
-)
-
-Add-Type -TypeDefinition @"
-using System;
-using System.Runtime.InteropServices;
-public class RidgeCraftWallpaper {
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
-    public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
-}
-"@
-
-$files = Get-ChildItem -Path $Folder -Filter "ridgecraft-*.png" -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending
-
-if (-not $files -or $files.Count -eq 0) {
-    Write-Host "No ridgecraft-*.png files found in $Folder. Export a PNG from RidgeCraft first!" -ForegroundColor Yellow
-    exit 1
-}
-
-$target = if ($Random -and $files.Count -gt 1) {
-    $files | Get-Random
-} else {
-    $files[0]
-}
-
-$SPI_SETDESKWALLPAPER = 0x0014
-$SPIF_UPDATEINIFILE   = 0x01
-$SPIF_SENDCHANGE      = 0x02
-
-[RidgeCraftWallpaper]::SystemParametersInfo($SPI_SETDESKWALLPAPER, 0, $target.FullName, $SPIF_UPDATEINIFILE -bor $SPIF_SENDCHANGE) | Out-Null
-Write-Host "Applied RidgeCraft wallpaper: $($target.Name)" -ForegroundColor Green
-${
-  options.enableDailyRotation
-    ? `
-# --- Optional: Register a Daily Windows Scheduled Task (${hourStr}) ---
-# Run the following two lines once in PowerShell to auto-rotate your exported RidgeCraft scenes daily:
-# $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \`"$PSCommandPath\`" -Random"
-# Register-ScheduledTask -TaskName "RidgeCraftDailyWallpaper" -Action $action -Trigger (New-ScheduledTaskTrigger -Daily -At "${hourStr}") -Force
-`
-    : ''
-}`;
 }

@@ -67,7 +67,10 @@ function buildPineTreePath(
       // Subtle vertical stagger per bough while keeping monotonic downward progression
       const idealTipY = topY + spireDrop + (i + 1) * tierStep;
       const jitterY = randomRange(rng, -tierStep * 0.18, tierStep * 0.22);
-      const tipY = Math.max(prevY + tierStep * 0.45, Math.min(topY + crownHeight, idealTipY + jitterY));
+      const tipY = Math.max(
+        prevY + tierStep * 0.45,
+        Math.min(topY + crownHeight, idealTipY + jitterY),
+      );
       const tipX = spineX(tipY) + dir * halfW;
 
       // Gently drooping bough curve from inner notch to outer tip
@@ -282,9 +285,7 @@ function buildWatchtowerSvg(
 
   // Windows glow warmly at dusk/night and remain crisp pale light in daytime
   const isGlowing = nightFactor > 0.12;
-  const windowFillOpacity = isGlowing
-    ? Math.min(0.98, 0.72 + nightFactor * 0.26)
-    : 0.68;
+  const windowFillOpacity = isGlowing ? Math.min(0.98, 0.72 + nightFactor * 0.26) : 0.68;
 
   const windowPanes: string[] = [];
   for (let w = 0; w < paneCount; w++) {
@@ -386,10 +387,7 @@ function buildPowerLinesSvg(
   const startIdx = startWithPole ? 0 : 1;
 
   for (let i = startIdx; i <= poleCount; i++) {
-    const px =
-      i === 0
-        ? startPt.x
-        : startPt.x + direction * stepX * i * (0.94 + i * 0.04);
+    const px = i === 0 ? startPt.x : startPt.x + direction * stepX * i * (0.94 + i * 0.04);
     if (px < width * 0.04 || px > width * 0.96) break;
     const baseY = layer.sampleY(px) + 6 * u;
     const scale = Math.max(0.54, 1 - (i - startIdx) * 0.13);
@@ -781,8 +779,7 @@ function buildCloudsSvg(
     // Layer 2: Volumetric Main Body (unified cumulus silhouette with undulating underside)
     const bodyShapes = puffs
       .map(
-        (p) =>
-          `<ellipse cx="${fmt(p.x)}" cy="${fmt(p.y)}" rx="${fmt(p.rx)}" ry="${fmt(p.ry)}" />`,
+        (p) => `<ellipse cx="${fmt(p.x)}" cy="${fmt(p.y)}" rx="${fmt(p.rx)}" ry="${fmt(p.ry)}" />`,
       )
       .join('');
 
@@ -1041,9 +1038,7 @@ export function renderWildernessSvg(
       const nx = x / width;
       const raw = fbm1D(noise, offset + nx * freq, i < 2 ? 5 : 4, 2.05, 0.48);
       const ridgeShape = i < 2 ? 1 - Math.abs(raw * 2 - 1) * 0.85 : raw;
-      const valleyDip = isForeground
-        ? Math.cos((nx - 0.5) * Math.PI * 2) * height * 0.052
-        : 0;
+      const valleyDip = isForeground ? Math.cos((nx - 0.5) * Math.PI * 2) * height * 0.052 : 0;
       return baseY - (ridgeShape - 0.45) * amplitude + valleyDip;
     };
 
@@ -1174,9 +1169,7 @@ export function renderWildernessSvg(
 
     // Gleaming S-curve alpine river snaking through the mid-valley mist
     if (config.showRiver && i === riverLayerIndex) {
-      ridgeSvgParts.push(
-        buildRiverSvg(width, height, unit, layer, bestPoint.x, rng, palette),
-      );
+      ridgeSvgParts.push(buildRiverSvg(width, height, unit, layer, bestPoint.x, rng, palette));
     }
 
     // Crisp varied pine silhouettes on the closest 3 ridges

@@ -1,6 +1,6 @@
-# Contributing to RidgeCraft
+# Contributing to Atmos Wallpaper
 
-Thank you for your interest in contributing to RidgeCraft!
+Thank you for your interest in contributing to Atmos Wallpaper!
 
 ## Development Workflow
 
@@ -18,6 +18,7 @@ Thank you for your interest in contributing to RidgeCraft!
 ## Commit Convention
 
 Please use [Conventional Commits](https://www.conventionalcommits.org/):
+
 - `feat:` new feature (e.g. `feat: add lighthouse ridge landmark`)
 - `fix:` bug fix (e.g. `fix: align pine trunks on steep slopes`)
 - `docs:` documentation updates

@@ -148,8 +148,7 @@ function buildSoftCloudsSvg(
 
     const bodyShapes = puffs
       .map(
-        (p) =>
-          `<ellipse cx="${fmt(p.x)}" cy="${fmt(p.y)}" rx="${fmt(p.rx)}" ry="${fmt(p.ry)}" />`,
+        (p) => `<ellipse cx="${fmt(p.x)}" cy="${fmt(p.y)}" rx="${fmt(p.rx)}" ry="${fmt(p.ry)}" />`,
       )
       .join('');
 
@@ -318,7 +317,8 @@ function buildDistantBirdsSvg(
   for (let i = 0; i < count; i++) {
     const t = count === 1 ? 0.5 : i / (count - 1);
     const bx = sunX - sunR * 0.55 + t * sunR * 1.1 + randomRange(rng, -12, 12) * unit;
-    const by = sunY - sunR * 0.28 + Math.sin(t * Math.PI * 1.3) * 26 * unit + randomRange(rng, -8, 8) * unit;
+    const by =
+      sunY - sunR * 0.28 + Math.sin(t * Math.PI * 1.3) * 26 * unit + randomRange(rng, -8, 8) * unit;
     const span = randomRange(rng, 5.2, 8.8) * unit;
     const lift = span * randomRange(rng, 0.28, 0.42);
     birds.push(

@@ -25,12 +25,7 @@ export function hexToRgb(hex: string): Rgb {
 
 export function rgbToHex({ r, g, b }: Rgb): string {
   const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
-  return (
-    '#' +
-    [clamp(r), clamp(g), clamp(b)]
-      .map((n) => n.toString(16).padStart(2, '0'))
-      .join('')
-  );
+  return '#' + [clamp(r), clamp(g), clamp(b)].map((n) => n.toString(16).padStart(2, '0')).join('');
 }
 
 export function lerpColor(hexA: string, hexB: string, t: number): string {
@@ -354,10 +349,7 @@ export function getTimeOfDayPalette(hour: number): ColorPalette {
  * to a curated palette so its chosen color identity remains unmistakably intact
  * while still feeling alive as the clock progresses.
  */
-export function applyTimeLightingToPalette(
-  palette: ColorPalette,
-  timeOfDay: number,
-): ColorPalette {
+export function applyTimeLightingToPalette(palette: ColorPalette, timeOfDay: number): ColorPalette {
   const h = ((timeOfDay % 24) + 24) % 24;
 
   // Smooth night deepening factor (0 during day, 1 at deep night)
@@ -439,7 +431,9 @@ export function resolvePalette(
       skyMid: lerpColor(base.skyMid, tint, amount),
       skyHorizon: lerpColor(base.skyHorizon, '#92a3b0', amount * 0.85),
       mistColor: lerpColor(base.mistColor, '#a9bcc9', 0.4),
-      ridges: base.ridges.map((c) => lerpColor(c, '#1c2733', amount * 0.5)) as ColorPalette['ridges'],
+      ridges: base.ridges.map((c) =>
+        lerpColor(c, '#1c2733', amount * 0.5),
+      ) as ColorPalette['ridges'],
     };
   } else if (weather === 'storm') {
     graded = {

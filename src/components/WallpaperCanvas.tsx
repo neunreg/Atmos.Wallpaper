@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { GeneratedWallpaper } from '../engine/generator';
 
 interface WallpaperCanvasProps {
@@ -11,6 +12,11 @@ export function WallpaperCanvas({ wallpaper, zenMode, onExitZen }: WallpaperCanv
   const isPortrait = aspectRatio < 1;
   const isExtremeUltrawide = aspectRatio > 2.5;
   const isFullBleed = !isPortrait && !isExtremeUltrawide;
+
+  const backdropUrl = useMemo(() => {
+    if (isFullBleed) return null;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wallpaper.svg)}`;
+  }, [isFullBleed, wallpaper.svg]);
 
   return (
     <div
@@ -27,10 +33,12 @@ export function WallpaperCanvas({ wallpaper, zenMode, onExitZen }: WallpaperCanv
         }}
       />
 
-      {!isFullBleed && (
-        <div
-          className="pointer-events-none absolute inset-0 scale-110 opacity-45 blur-3xl [&>svg]:h-full [&>svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: wallpaper.svg }}
+      {backdropUrl && (
+        <img
+          src={backdropUrl}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-3xl"
         />
       )}
 

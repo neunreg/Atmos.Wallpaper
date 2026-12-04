@@ -1,8 +1,8 @@
 {
-  "name": "ridgecraft",
+  "name": "atmos-wallpaper",
   "private": true,
-  "version": "0.1.0",
-  "description": "Procedural Firewatch-inspired desktop wallpaper studio with live time-of-day lighting, real-time weather, crisp SVG/4K export, and Windows auto-apply.",
+  "version": "0.3.0",
+  "description": "Procedural desktop wallpaper studio with live time-of-day lighting, real-time weather, crisp SVG/4K export, and Windows auto-apply.",
   "type": "module",
   "scripts": {
     "dev": "vite",

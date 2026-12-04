@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    ridgecraft_lib::run();
+    atmos_wallpaper_lib::run();
 }

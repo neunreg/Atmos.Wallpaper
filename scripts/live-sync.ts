@@ -57,7 +57,7 @@ function parseArgs(argv: string[]): CliArgs {
 function getDataDir(): string {
   const localAppData =
     process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-  return path.join(localAppData, 'RidgeCraft');
+  return path.join(localAppData, 'AtmosWallpaper');
 }
 
 function loadOrCreateConfig(configPath: string): LiveSyncConfig {
@@ -73,7 +73,7 @@ function loadOrCreateConfig(configPath: string): LiveSyncConfig {
       },
     };
     fs.writeFileSync(configPath, `${JSON.stringify(defaultConfig, null, 2)}\n`, 'utf8');
-    console.log(`[RidgeCraft] Created default config at ${configPath}`);
+    console.log(`[Atmos Wallpaper] Created default config at ${configPath}`);
     return defaultConfig;
   }
 
@@ -117,8 +117,8 @@ function saveState(statePath: string, state: SyncState): void {
 function applyWindowsWallpaper(imagePath: string): void {
   const escaped = imagePath.replace(/'/g, "''");
   const psCommand = [
-    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class RidgeCraftWallpaper { [DllImport(\"user32.dll\", CharSet = CharSet.Auto)] public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni); }'",
-    `[RidgeCraftWallpaper]::SystemParametersInfo(0x0014, 0, '${escaped}', 0x01 -bor 0x02) | Out-Null`,
+    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class AtmosWallpaperNative { [DllImport(\"user32.dll\", CharSet = CharSet.Auto)] public static extern int SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni); }'",
+    `[AtmosWallpaperNative]::SystemParametersInfo(0x0014, 0, '${escaped}', 0x01 -bor 0x02) | Out-Null`,
   ].join('; ');
 
   execFileSync(
@@ -192,7 +192,7 @@ async function main(): Promise<void> {
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         console.warn(
-          `[RidgeCraft] Weather fetch failed (${msg}); falling back to saved weather "${effectiveConfig.weather}".`,
+          `[Atmos Wallpaper] Weather fetch failed (${msg}); falling back to saved weather "${effectiveConfig.weather}".`,
         );
       }
     }
@@ -206,12 +206,24 @@ async function main(): Promise<void> {
     hueShift: effectiveConfig.hueShift,
     weather: effectiveConfig.weather,
     timeBucket,
+    resolutionId: effectiveConfig.resolutionId,
+    ridgeCount: effectiveConfig.ridgeCount,
+    treeDensity: effectiveConfig.treeDensity,
+    mistIntensity: effectiveConfig.mistIntensity,
+    grainIntensity: effectiveConfig.grainIntensity,
+    landmark: effectiveConfig.landmark,
+    showPowerLines: effectiveConfig.showPowerLines,
+    showRiver: effectiveConfig.showRiver,
+    showBirds: effectiveConfig.showBirds,
+    showClouds: effectiveConfig.showClouds,
+    showStars: effectiveConfig.showStars,
+    showBoat: effectiveConfig.showBoat,
   });
 
   const state = loadState(statePath);
   if (state && state.lastSignature === signature && !args.force) {
     console.log(
-      `[RidgeCraft] Up to date (slot ${state.activeSlot}, bucket ${timeBucket}, ${weatherNote}). Skipping render.`,
+      `[Atmos Wallpaper] Up to date (slot ${state.activeSlot}, bucket ${timeBucket}, ${weatherNote}). Skipping render.`,
     );
     process.exit(0);
   }
@@ -234,7 +246,7 @@ async function main(): Promise<void> {
 
   if (args.dryRun) {
     console.log(
-      `[RidgeCraft] Dry run complete in ${elapsedMs}ms -> ${nextPath} (${width}x${height}, ${sizeKb} KB, ${weatherNote}). Desktop wallpaper not modified.`,
+      `[Atmos Wallpaper] Dry run complete in ${elapsedMs}ms -> ${nextPath} (${width}x${height}, ${sizeKb} KB, ${weatherNote}). Desktop wallpaper not modified.`,
     );
     return;
   }
@@ -243,7 +255,7 @@ async function main(): Promise<void> {
     applyWindowsWallpaper(nextPath);
   } else {
     console.warn(
-      `[RidgeCraft] Non-Windows platform (${process.platform}); wrote ${nextPath} without calling SystemParametersInfo.`,
+      `[Atmos Wallpaper] Non-Windows platform (${process.platform}); wrote ${nextPath} without calling SystemParametersInfo.`,
     );
   }
 
@@ -262,11 +274,11 @@ async function main(): Promise<void> {
   });
 
   console.log(
-    `[RidgeCraft] Applied ${path.basename(nextPath)} in ${elapsedMs}ms (${width}x${height}, ${sizeKb} KB, ${weatherNote}).`,
+    `[Atmos Wallpaper] Applied ${path.basename(nextPath)} in ${elapsedMs}ms (${width}x${height}, ${sizeKb} KB, ${weatherNote}).`,
   );
 }
 
 main().catch((err) => {
-  console.error('[RidgeCraft] Live sync failed:', err instanceof Error ? err.message : err);
+  console.error('[Atmos Wallpaper] Live sync failed:', err instanceof Error ? err.message : err);
   process.exit(1);
 });

@@ -1,7 +1,7 @@
 import type { LiveWeatherData, WeatherCondition } from '../types/scene';
 
 /**
- * Maps WMO Weather Interpretation Codes (Open-Meteo) to RidgeCraft atmospheric conditions.
+ * Maps WMO Weather Interpretation Codes (Open-Meteo) to Atmos Wallpaper atmospheric conditions.
  */
 export function mapWmoCodeToWeather(code: number): {
   condition: WeatherCondition;
@@ -19,10 +19,7 @@ export function mapWmoCodeToWeather(code: number): {
   if (code === 45 || code === 48) {
     return { condition: 'mist', description: 'Misty / Foggy' };
   }
-  if (
-    (code >= 51 && code <= 67) ||
-    (code >= 80 && code <= 82)
-  ) {
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
     return { condition: 'rain', description: 'Rain showers' };
   }
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) {

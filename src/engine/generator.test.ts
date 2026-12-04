@@ -6,7 +6,7 @@ import { mapWmoCodeToWeather } from '../services/weather';
 import { DEFAULT_SCENE_CONFIG, WALLPAPER_STYLES } from '../types/scene';
 import { decodeSceneFromQuery, encodeSceneToQuery } from '../utils/export';
 
-describe('RidgeCraft Procedural Engine', () => {
+describe('Atmos Wallpaper Procedural Engine', () => {
   it('produces deterministic random sequences for the same seed', () => {
     const rngA = createRng('shoshone-74');
     const rngB = createRng('shoshone-74');
@@ -120,5 +120,47 @@ describe('RidgeCraft Procedural Engine', () => {
     expect(decoded.showRiver).toBe(true);
     expect(decoded.showBoat).toBe(false);
     expect(decoded.hueShift).toBe(35);
+  });
+
+  it('returns an empty partial config for an empty query string without zeroing numeric defaults', () => {
+    const decoded = decodeSceneFromQuery('');
+    expect(decoded).toEqual({});
+    expect(decoded.timeOfDay).toBeUndefined();
+    expect(decoded.treeDensity).toBeUndefined();
+    expect(decoded.mistIntensity).toBeUndefined();
+    expect(decoded.grainIntensity).toBeUndefined();
+    expect(decoded.hueShift).toBeUndefined();
+  });
+
+  it('only sets provided query parameters when decoding partial URLs', () => {
+    expect(decodeSceneFromQuery('?seed=alpine-12')).toEqual({ seed: 'alpine-12' });
+  });
+
+  it('round-trips showBirds, showClouds, showStars, and liveTimeSync for both true and false', () => {
+    const enabledQuery = encodeSceneToQuery({
+      ...DEFAULT_SCENE_CONFIG,
+      showBirds: true,
+      showClouds: true,
+      showStars: true,
+      liveTimeSync: true,
+    });
+    const enabledDecoded = decodeSceneFromQuery(`?${enabledQuery}`);
+    expect(enabledDecoded.showBirds).toBe(true);
+    expect(enabledDecoded.showClouds).toBe(true);
+    expect(enabledDecoded.showStars).toBe(true);
+    expect(enabledDecoded.liveTimeSync).toBe(true);
+
+    const disabledQuery = encodeSceneToQuery({
+      ...DEFAULT_SCENE_CONFIG,
+      showBirds: false,
+      showClouds: false,
+      showStars: false,
+      liveTimeSync: false,
+    });
+    const disabledDecoded = decodeSceneFromQuery(`?${disabledQuery}`);
+    expect(disabledDecoded.showBirds).toBe(false);
+    expect(disabledDecoded.showClouds).toBe(false);
+    expect(disabledDecoded.showStars).toBe(false);
+    expect(disabledDecoded.liveTimeSync).toBe(false);
   });
 });

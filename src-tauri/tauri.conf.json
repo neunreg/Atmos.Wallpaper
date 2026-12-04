@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "RidgeCraft",
-  "version": "0.2.0",
-  "identifier": "com.ridgecraft.studio",
+  "productName": "Atmos Wallpaper",
+  "version": "0.3.0",
+  "identifier": "com.atmoswallpaper.studio",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:5173",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "RidgeCraft — Procedural Wallpaper Studio",
+        "title": "Atmos Wallpaper — Procedural Live Wallpaper Studio",
         "width": 1320,
         "height": 820,
         "minWidth": 960,
@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; font-src 'self' data:;"
     }
   },
   "bundle": {

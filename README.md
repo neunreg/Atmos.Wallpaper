@@ -1,8 +1,8 @@
 <div align="center">
 
-# RidgeCraft
+# Atmos Wallpaper
 
-**Procedural Firewatch-inspired Windows desktop wallpaper studio with live time-of-day lighting, real-time weather, and a lightweight system tray app.**
+**Procedural desktop wallpaper studio with live time-of-day lighting, real-time weather, and a lightweight system tray app.**
 
 [![Latest Release](https://img.shields.io/github/v/release/neunreg/ridgecraft?label=Download%20Windows%20App&color=f59e0b&style=for-the-badge)](https://github.com/neunreg/ridgecraft/releases/latest)
 [![Live Web Studio](https://img.shields.io/badge/Try%20in%20Browser-GitHub%20Pages-2563eb?style=for-the-badge)](https://neunreg.github.io/ridgecraft/)
@@ -18,10 +18,10 @@
 ### Option 1 — 1-Click Installer (~3 MB, No Admin Required)
 
 1. Go to the **[Latest Release](https://github.com/neunreg/ridgecraft/releases/latest)** page.
-2. Under **Assets**, download **`RidgeCraft_*_x64-setup.exe`** *(or `.msi` if you prefer standard Windows Installer)*.
-3. Double-click the installer to install RidgeCraft.
-   > **Note on Windows SmartScreen:** Because RidgeCraft is a free, unsigned open-source app, Windows Defender may show *"Windows protected your PC"*. Click **More info → Run anyway** to proceed.
-4. Open **RidgeCraft**, pick your favorite **style, seed, and color palette**, and click **Apply to Desktop**.
+2. Under **Assets**, download **`Atmos Wallpaper_*_x64-setup.exe`** _(or `.msi` if you prefer standard Windows Installer)_.
+3. Double-click the installer to install Atmos Wallpaper.
+   > **Note on Windows SmartScreen:** Because Atmos Wallpaper is a free, unsigned open-source app, Windows Defender may show _"Windows protected your PC"_. Click **More info → Run anyway** to proceed.
+4. Open **Atmos Wallpaper**, pick your favorite **style, seed, and color palette**, and click **Apply to Desktop**.
 5. Click **Windows** in the bottom bar to turn on **Live Auto-Refresh** (time & weather) and **Launch at Windows Startup**.
 
 ### Option 2 — 1-Line PowerShell Quick Install
@@ -40,23 +40,23 @@ Open the live web version at **[neunreg.github.io/ridgecraft](https://neunreg.gi
 
 ---
 
-## Why RidgeCraft?
+## Why Atmos Wallpaper?
 
-- **Two Clean Procedural Styles:** **Firewatch Lookout** (4-bay lattice watchtower, grounded utility poles, winding valley river, organic evergreens, volumetric multi-layer clouds) and **Horizon Lake** (giant sunset, rolling hills, shimmering water reflection, solitary rowboat).
+- **Multiple Clean Procedural Styles:** **Firewatch Lookout** (4-bay lattice watchtower, grounded utility poles, winding valley river, organic evergreens, volumetric multi-layer clouds) and **Horizon Lake** (giant sunset, rolling hills, shimmering water reflection, solitary rowboat).
 - **Live Time & Weather — Keeps Your Seed & Colors:** Automatically shifts lighting, sun/moon arc, stars, watchtower glow, and live local weather (via keyless [Open-Meteo](https://open-meteo.com/)) while preserving your exact seed and color palette.
-- **Lightweight System Tray App:** Closing the window hides RidgeCraft quietly in the Windows system tray. Right-click the tray icon anytime to **Open Studio**, **Apply Wallpaper Now**, or **Quit**.
-- **Zero Disk Bloat:** Uses a 2-slot ping-pong (`wallpaper-a.png` ↔ `wallpaper-b.png`) in `%LOCALAPPDATA%\RidgeCraft\` and **immediately deletes the previous image** — always only 1 PNG on disk.
+- **Lightweight System Tray App:** Closing the window hides Atmos Wallpaper quietly in the Windows system tray. Right-click the tray icon anytime to **Open Atmos Wallpaper**, **Apply Wallpaper Now**, or **Quit Atmos Wallpaper**.
+- **Zero Disk Bloat:** Uses a 2-slot ping-pong (`wallpaper-a.png` ↔ `wallpaper-b.png`) in `%LOCALAPPDATA%\AtmosWallpaper\` and **immediately deletes the previous image** — always only 1 PNG on disk.
 - **Any Monitor Ratio:** Export or apply natively in 1080p, 1440p, 4K UHD, 21:9 Ultrawide, 32:9 Super Ultrawide, Dual 1080p, or Mobile.
 
 ---
 
 ## Keyboard Shortcuts
 
-| Key | Action |
-| --- | --- |
-| `Space` | Roll a new random world seed |
-| `H` | Toggle full-screen desktop preview (Zen Mode) |
-| `Esc` | Exit desktop preview |
+| Key     | Action                                        |
+| ------- | --------------------------------------------- |
+| `Space` | Roll a new random world seed                  |
+| `H`     | Toggle full-screen desktop preview (Zen Mode) |
+| `Esc`   | Exit desktop preview                          |
 
 ---
 
@@ -64,10 +64,12 @@ Open the live web version at **[neunreg.github.io/ridgecraft](https://neunreg.gi
 <summary><strong>For Developers: Build from Source & Publish Releases</strong></summary>
 
 ### Prerequisites
+
 - [Node.js](https://nodejs.org/) 20+
 - [Rust & Cargo](https://rustup.rs/) (required only for building the native Tauri desktop app)
 
 ### Local Development
+
 ```bash
 git clone https://github.com/neunreg/ridgecraft.git
 cd ridgecraft
@@ -81,12 +83,15 @@ npm run desktop:dev
 ```
 
 ### Build Standalone Windows Installers (`.exe` & `.msi`)
+
 ```bash
 npm run desktop:build
 ```
+
 Outputs are created in `src-tauri/target/release/bundle/nsis/` and `src-tauri/target/release/bundle/msi/`.
 
 ### Verification Checks
+
 ```bash
 npm run typecheck
 npm run lint
@@ -95,7 +100,9 @@ npm run build
 ```
 
 ### Publish a New GitHub Release
+
 Push a version tag matching `v*` to build and publish Windows installers automatically via GitHub Actions:
+
 ```bash
 git tag v0.3.0
 git push origin v0.3.0

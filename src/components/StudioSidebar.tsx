@@ -22,11 +22,7 @@ import {
   Sun,
   Wand2,
 } from 'lucide-react';
-import {
-  CURATED_PALETTES,
-  formatTimeOfDay,
-  getTimePhaseLabel,
-} from '../engine/palettes';
+import { CURATED_PALETTES, formatTimeOfDay, getTimePhaseLabel } from '../engine/palettes';
 import type {
   LandmarkType,
   LiveWeatherData,
@@ -103,9 +99,7 @@ function ToggleRow({
       </div>
       <span
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
-          checked
-            ? 'border-amber-400/60 bg-amber-500/85'
-            : 'border-white/15 bg-white/10'
+          checked ? 'border-amber-400/60 bg-amber-500/85' : 'border-white/15 bg-white/10'
         }`}
       >
         <span
@@ -215,15 +209,18 @@ export function StudioSidebar({
                       <div>
                         {recPal && (
                           <div className="mb-2.5 flex h-2.5 w-full overflow-hidden rounded-full ring-1 ring-white/15">
-                            {[recPal.skyTop, recPal.skyHorizon, recPal.celestial, recPal.ridges[2]].map(
-                              (hex, idx) => (
-                                <span
-                                  key={idx}
-                                  className="h-full flex-1"
-                                  style={{ backgroundColor: hex }}
-                                />
-                              ),
-                            )}
+                            {[
+                              recPal.skyTop,
+                              recPal.skyHorizon,
+                              recPal.celestial,
+                              recPal.ridges[2],
+                            ].map((hex, idx) => (
+                              <span
+                                key={idx}
+                                className="h-full flex-1"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
                           </div>
                         )}
                         <div className="text-sm font-semibold text-white">{st.name}</div>
@@ -623,13 +620,17 @@ export function StudioSidebar({
               {/* Curated Palettes */}
               {Object.values(CURATED_PALETTES).map((pal) => {
                 const selected = config.paletteId === pal.id;
-                const swatches = [pal.skyTop, pal.skyMid, pal.skyHorizon, pal.ridges[1], pal.ridges[4]];
+                const swatches = [
+                  pal.skyTop,
+                  pal.skyMid,
+                  pal.skyHorizon,
+                  pal.ridges[1],
+                  pal.ridges[4],
+                ];
                 return (
                   <button
                     key={pal.id}
-                    onClick={() =>
-                      onChange({ paletteId: pal.id as PaletteId })
-                    }
+                    onClick={() => onChange({ paletteId: pal.id as PaletteId })}
                     className={`w-full rounded-2xl border p-3.5 text-left transition ${
                       selected
                         ? 'border-amber-400/60 bg-amber-500/15'
@@ -640,11 +641,7 @@ export function StudioSidebar({
                       <span className="text-sm font-semibold text-white">{pal.name}</span>
                       <div className="flex overflow-hidden rounded-lg ring-1 ring-white/20">
                         {swatches.map((hex, i) => (
-                          <span
-                            key={i}
-                            className="h-4 w-5"
-                            style={{ backgroundColor: hex }}
-                          />
+                          <span key={i} className="h-4 w-5" style={{ backgroundColor: hex }} />
                         ))}
                       </div>
                     </div>

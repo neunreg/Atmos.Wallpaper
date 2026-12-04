@@ -1,4 +1,4 @@
-﻿# RidgeCraft — Headless Live-Sync Windows Task Scheduler Installer
+﻿# Atmos Wallpaper — Headless Live-Sync Windows Task Scheduler Installer
 # Registers a hidden background task that updates your Windows desktop wallpaper
 # with live time-of-day lighting and weather while using 0 MB idle RAM.
 
@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$TaskName = 'RidgeCraftLiveSync'
+$TaskName = 'AtmosWallpaperLiveSync'
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
 if ($Uninstall) {
@@ -59,10 +59,10 @@ Register-ScheduledTask `
     -Action $action `
     -Trigger @($repeatTrigger, $logonTrigger) `
     -Settings $settings `
-    -Description "Updates RidgeCraft desktop wallpaper every $IntervalMinutes minutes with live time & weather (0 MB idle RAM)." `
+    -Description "Updates your Atmos Wallpaper desktop background every $IntervalMinutes minutes with live time & weather (0 MB idle RAM)." `
     -Force | Out-Null
 
 Write-Host "Installed hidden Scheduled Task '$TaskName' (every $IntervalMinutes minutes + at logon)." -ForegroundColor Green
 Write-Host "Repo:   $RepoDir" -ForegroundColor Cyan
-Write-Host "Config: $env:LOCALAPPDATA\RidgeCraft\config.json" -ForegroundColor Cyan
+Write-Host "Config: $env:LOCALAPPDATA\AtmosWallpaper\config.json" -ForegroundColor Cyan
 Write-Host "To uninstall later, run: powershell -ExecutionPolicy Bypass -File scripts\install-live-sync.ps1 -Uninstall" -ForegroundColor DarkGray

@@ -205,9 +205,7 @@ export function WindowsHelperModal({
                 </button>
               </div>
 
-              {applyDesktopError && (
-                <p className="text-xs text-rose-300">{applyDesktopError}</p>
-              )}
+              {applyDesktopError && <p className="text-xs text-rose-300">{applyDesktopError}</p>}
 
               <div className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-xs text-zinc-300">
                 <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
@@ -216,8 +214,8 @@ export function WindowsHelperModal({
                   <div className="mt-0.5 truncate font-mono text-zinc-400">
                     {infoLoading
                       ? 'Loading desktop info...'
-                      : desktopInfo?.activeWallpaper ??
-                        'Not applied yet — click Apply Wallpaper Now'}
+                      : (desktopInfo?.activeWallpaper ??
+                        'Not applied yet — click Apply Wallpaper Now')}
                   </div>
                 </div>
               </div>
@@ -272,9 +270,7 @@ export function WindowsHelperModal({
                         <button
                           key={mins}
                           type="button"
-                          onClick={() =>
-                            onUpdateDesktopSettings?.({ autoRefreshMinutes: mins })
-                          }
+                          onClick={() => onUpdateDesktopSettings?.({ autoRefreshMinutes: mins })}
                           className={`rounded-xl border py-2 text-xs font-semibold transition ${
                             selected
                               ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
@@ -296,9 +292,7 @@ export function WindowsHelperModal({
                   <input
                     type="text"
                     value={weatherCity}
-                    onChange={(e) =>
-                      onUpdateDesktopSettings?.({ weatherCity: e.target.value })
-                    }
+                    onChange={(e) => onUpdateDesktopSettings?.({ weatherCity: e.target.value })}
                     placeholder="e.g. Seattle, Zurich, Tokyo"
                     className="w-full rounded-xl border border-white/12 bg-black/35 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
                   />
@@ -347,7 +341,7 @@ export function WindowsHelperModal({
             <div className="flex items-start gap-2.5 rounded-2xl border border-white/12 bg-white/5 px-4 py-3 text-xs text-zinc-300">
               <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span>
-                Closing this window minimizes RidgeCraft quietly to the{' '}
+                Closing this window minimizes Atmos Wallpaper quietly to the{' '}
                 <strong className="text-white">Windows System Tray</strong> so auto-refresh keeps
                 running in the background. Right-click the tray icon anytime to{' '}
                 <strong className="text-zinc-100">Open</strong>,{' '}
@@ -362,7 +356,7 @@ export function WindowsHelperModal({
   }
 
   // Web / GitHub Pages mode: Option A config.json + PowerShell helper
-  const configTargetPath = '%LOCALAPPDATA%\\RidgeCraft\\config.json';
+  const configTargetPath = '%LOCALAPPDATA%\\AtmosWallpaper\\config.json';
   const testCommand = 'npm run sync -- --force';
   const installCommand =
     'powershell -ExecutionPolicy Bypass -File scripts\\install-live-sync.ps1 -IntervalMinutes 20';

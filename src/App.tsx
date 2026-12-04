@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   Check,
@@ -7,31 +7,20 @@ import {
   Loader2,
   Monitor,
   MonitorCheck,
-  Mountain,
   PanelRightClose,
   PanelRightOpen,
   Shuffle,
 } from 'lucide-react';
+import { AtmosLogo } from './components/AtmosLogo';
 import { FavoritesDrawer } from './components/FavoritesDrawer';
 import { StudioSidebar } from './components/StudioSidebar';
 import { WallpaperCanvas } from './components/WallpaperCanvas';
-import {
-  WindowsHelperModal,
-  type DesktopRefreshPatch,
-} from './components/WindowsHelperModal';
+import { WindowsHelperModal, type DesktopRefreshPatch } from './components/WindowsHelperModal';
 import { generateWallpaperSvg } from './engine/generator';
 import { formatTimeOfDay, getTimePhaseLabel } from './engine/palettes';
 import { generateRandomSeed } from './engine/prng';
-import {
-  applyWallpaperDesktop,
-  isDesktopApp,
-  onTrayApplyNow,
-} from './services/desktop';
-import {
-  fetchWeatherByCity,
-  fetchWeatherByCoords,
-  getBrowserCoords,
-} from './services/weather';
+import { applyWallpaperDesktop, isDesktopApp, onTrayApplyNow } from './services/desktop';
+import { fetchWeatherByCity, fetchWeatherByCoords, getBrowserCoords } from './services/weather';
 import type { LiveWeatherData, SavedScene, SceneConfig } from './types/scene';
 import {
   decodeSceneFromQuery,
@@ -41,9 +30,12 @@ import {
   mergeWithDefaultConfig,
 } from './utils/export';
 
-const FAVORITES_KEY = 'ridgecraft.favorites.v1';
-const CONFIG_KEY = 'ridgecraft.config.v1';
-const DESKTOP_SETTINGS_KEY = 'ridgecraft.desktopSettings.v1';
+const FAVORITES_KEY = 'atmosWallpaper.favorites.v1';
+const LEGACY_FAVORITES_KEY = 'ridgecraft.favorites.v1';
+const CONFIG_KEY = 'atmosWallpaper.config.v1';
+const LEGACY_CONFIG_KEY = 'ridgecraft.config.v1';
+const DESKTOP_SETTINGS_KEY = 'atmosWallpaper.desktopSettings.v1';
+const LEGACY_DESKTOP_SETTINGS_KEY = 'ridgecraft.desktopSettings.v1';
 
 interface DesktopRefreshSettings {
   autoRefreshEnabled: boolean;
@@ -64,7 +56,7 @@ function getCurrentLocalHour(): number {
 
 function loadFavorites(): SavedScene[] {
   try {
-    const raw = localStorage.getItem(FAVORITES_KEY);
+    const raw = localStorage.getItem(FAVORITES_KEY) ?? localStorage.getItem(LEGACY_FAVORITES_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as SavedScene[];
     return Array.isArray(parsed) ? parsed : [];
@@ -75,7 +67,7 @@ function loadFavorites(): SavedScene[] {
 
 function loadSavedConfig(): Partial<SceneConfig> {
   try {
-    const raw = localStorage.getItem(CONFIG_KEY);
+    const raw = localStorage.getItem(CONFIG_KEY) ?? localStorage.getItem(LEGACY_CONFIG_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Partial<SceneConfig>;
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -86,7 +78,9 @@ function loadSavedConfig(): Partial<SceneConfig> {
 
 function loadDesktopSettings(): DesktopRefreshSettings {
   try {
-    const raw = localStorage.getItem(DESKTOP_SETTINGS_KEY);
+    const raw =
+      localStorage.getItem(DESKTOP_SETTINGS_KEY) ??
+      localStorage.getItem(LEGACY_DESKTOP_SETTINGS_KEY);
     if (!raw) return DEFAULT_DESKTOP_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<DesktopRefreshSettings>;
     return {
@@ -210,7 +204,8 @@ export function App() {
     window.history.replaceState(null, '', `?${query}`);
   }, [config]);
 
-  const wallpaper = useMemo(() => generateWallpaperSvg(config), [config]);
+  const deferredConfig = useDeferredValue(config);
+  const wallpaper = useMemo(() => generateWallpaperSvg(deferredConfig), [deferredConfig]);
 
   const handlePatchConfig = useCallback((patch: Partial<SceneConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }));
@@ -330,6 +325,12 @@ export function App() {
     downloadSvg(wallpaper.svg, config.seed, config.resolutionId);
   }, [wallpaper.svg, config.seed, config.resolutionId]);
 
+  const handleCloseFavorites = useCallback(() => setFavoritesOpen(false), []);
+  const handleLoadFavorite = useCallback((loaded: SceneConfig) => setConfig(loaded), []);
+  const handleDeleteFavorite = useCallback((id: string) => {
+    setFavorites((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
   const handleSaveFavorite = useCallback(() => {
     const entry: SavedScene = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -412,8 +413,8 @@ export function App() {
       {!zenMode && (
         <header className="pointer-events-none fixed top-4 left-4 z-20 flex flex-wrap items-center gap-2">
           <div className="acrylic-pill pointer-events-auto flex items-center gap-3 rounded-full px-4 py-2.5">
-            <Mountain className="h-5 w-5 text-amber-400" />
-            <span className="text-sm font-bold tracking-wide text-white">RidgeCraft</span>
+            <AtmosLogo className="h-5 w-5 shrink-0" />
+            <span className="text-sm font-bold tracking-wide text-white">Atmos Wallpaper</span>
             <span className="h-4 w-px bg-white/18" />
             <span className="font-mono text-sm text-zinc-200">{config.seed}</span>
             <span className="hidden text-xs text-zinc-300/80 sm:inline">
@@ -516,9 +517,7 @@ export function App() {
             onClick={() => setWindowsModalOpen(true)}
             className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-amber-200"
             title={
-              isDesktop
-                ? 'Desktop & System Tray Settings'
-                : 'Windows Auto-Apply & Daily Rotation'
+              isDesktop ? 'Desktop & System Tray Settings' : 'Windows Auto-Apply & Daily Rotation'
             }
           >
             <Monitor className="h-4 w-4" />
@@ -593,10 +592,10 @@ export function App() {
       {/* Saved Favorites Drawer */}
       <FavoritesDrawer
         isOpen={favoritesOpen}
-        onClose={() => setFavoritesOpen(false)}
+        onClose={handleCloseFavorites}
         favorites={favorites}
-        onLoad={(loaded) => setConfig(loaded)}
-        onDelete={(id) => setFavorites((prev) => prev.filter((item) => item.id !== id))}
+        onLoad={handleLoadFavorite}
+        onDelete={handleDeleteFavorite}
       />
     </div>
   );

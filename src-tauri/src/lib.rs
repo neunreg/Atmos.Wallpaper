@@ -23,12 +23,12 @@ pub struct DesktopInfo {
     pub autostart: bool,
 }
 
-fn ridgecraft_data_dir() -> Result<PathBuf, String> {
+fn atmos_data_dir() -> Result<PathBuf, String> {
     let base = dirs::data_local_dir()
         .ok_or_else(|| "Unable to resolve local application data directory".to_string())?;
-    let dir = base.join("RidgeCraft");
+    let dir = base.join("AtmosWallpaper");
     fs::create_dir_all(&dir)
-        .map_err(|e| format!("Failed to create RidgeCraft data directory: {e}"))?;
+        .map_err(|e| format!("Failed to create Atmos Wallpaper data directory: {e}"))?;
     Ok(dir)
 }
 
@@ -113,38 +113,42 @@ fn set_windows_wallpaper(_path: &PathBuf) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn apply_wallpaper_svg(svg: String, width: u32, height: u32) -> Result<String, String> {
-    let png_bytes = render_svg_to_png(&svg, width, height)?;
-    let data_dir = ridgecraft_data_dir()?;
-    let mut state = load_tray_state(&data_dir);
+async fn apply_wallpaper_svg(svg: String, width: u32, height: u32) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let png_bytes = render_svg_to_png(&svg, width, height)?;
+        let data_dir = atmos_data_dir()?;
+        let mut state = load_tray_state(&data_dir);
 
-    let (next_slot, next_file, prev_file) = match state.last_slot.as_deref() {
-        Some("a") => ("b", "wallpaper-b.png", "wallpaper-a.png"),
-        _ => ("a", "wallpaper-a.png", "wallpaper-b.png"),
-    };
+        let (next_slot, next_file, prev_file) = match state.last_slot.as_deref() {
+            Some("a") => ("b", "wallpaper-b.png", "wallpaper-a.png"),
+            _ => ("a", "wallpaper-a.png", "wallpaper-b.png"),
+        };
 
-    let next_path = data_dir.join(next_file);
-    let prev_path = data_dir.join(prev_file);
+        let next_path = data_dir.join(next_file);
+        let prev_path = data_dir.join(prev_file);
 
-    fs::write(&next_path, &png_bytes)
-        .map_err(|e| format!("Failed to save wallpaper PNG: {e}"))?;
+        fs::write(&next_path, &png_bytes)
+            .map_err(|e| format!("Failed to save wallpaper PNG: {e}"))?;
 
-    set_windows_wallpaper(&next_path)?;
+        set_windows_wallpaper(&next_path)?;
 
-    let _ = fs::remove_file(&prev_path);
+        let _ = fs::remove_file(&prev_path);
 
-    let next_path_str = next_path.to_string_lossy().into_owned();
-    state.last_slot = Some(next_slot.to_string());
-    state.active_wallpaper = Some(next_path_str.clone());
-    save_tray_state(&data_dir, &state)?;
+        let next_path_str = next_path.to_string_lossy().into_owned();
+        state.last_slot = Some(next_slot.to_string());
+        state.active_wallpaper = Some(next_path_str.clone());
+        save_tray_state(&data_dir, &state)?;
 
-    Ok(next_path_str)
+        Ok(next_path_str)
+    })
+    .await
+    .map_err(|e| format!("Wallpaper task failed: {e}"))?
 }
 
 #[cfg(windows)]
 const RUN_SUBKEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 #[cfg(windows)]
-const RUN_VALUE_NAME: &str = "RidgeCraft";
+const RUN_VALUE_NAME: &str = "AtmosWallpaper";
 
 #[cfg(windows)]
 fn get_autostart_impl() -> Result<bool, String> {
@@ -192,7 +196,7 @@ fn get_autostart_impl() -> Result<bool, String> {
     match query_status {
         ERROR_SUCCESS => Ok(true),
         ERROR_FILE_NOT_FOUND => Ok(false),
-        code => Err(format!("Failed to query RidgeCraft autostart value (code {code})")),
+        code => Err(format!("Failed to query Atmos Wallpaper autostart value (code {code})")),
     }
 }
 
@@ -231,7 +235,7 @@ fn set_autostart_impl(enabled: bool) -> Result<bool, String> {
 
     let result = if enabled {
         let exe_path = std::env::current_exe()
-            .map_err(|e| format!("Failed to resolve RidgeCraft executable path: {e}"))?;
+            .map_err(|e| format!("Failed to resolve Atmos Wallpaper executable path: {e}"))?;
         let quoted_cmd = format!("\"{}\"", exe_path.display());
         let wide_cmd = encode_wide_null(&quoted_cmd);
         let byte_len = (wide_cmd.len() * std::mem::size_of::<u16>()) as u32;
@@ -284,7 +288,7 @@ fn set_autostart(enabled: bool) -> Result<bool, String> {
 
 #[tauri::command]
 fn get_desktop_info() -> Result<DesktopInfo, String> {
-    let data_dir = ridgecraft_data_dir()?;
+    let data_dir = atmos_data_dir()?;
     let state = load_tray_state(&data_dir);
     let active_wallpaper = state
         .active_wallpaper
@@ -317,10 +321,10 @@ fn show_and_focus_main(app: &AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let open_item = MenuItemBuilder::with_id("open", "Open RidgeCraft Studio").build(app)?;
+            let open_item = MenuItemBuilder::with_id("open", "Open Atmos Wallpaper").build(app)?;
             let apply_item = MenuItemBuilder::with_id("apply", "Apply Wallpaper Now").build(app)?;
             let separator = PredefinedMenuItem::separator(app)?;
-            let quit_item = MenuItemBuilder::with_id("quit", "Quit RidgeCraft").build(app)?;
+            let quit_item = MenuItemBuilder::with_id("quit", "Quit Atmos Wallpaper").build(app)?;
 
             let menu = MenuBuilder::new(app)
                 .items(&[&open_item, &apply_item, &separator, &quit_item])
@@ -328,7 +332,7 @@ pub fn run() {
 
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
-                .tooltip("RidgeCraft — Live Wallpaper Studio")
+                .tooltip("Atmos Wallpaper — Live Wallpaper Studio")
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "open" => show_and_focus_main(app),
@@ -371,5 +375,26 @@ pub fn run() {
             get_desktop_info,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running RidgeCraft");
+        .expect("error while running Atmos Wallpaper");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_svg_to_png;
+
+    #[test]
+    fn render_svg_to_png_rejects_zero_dimensions() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"></svg>"#;
+        assert!(render_svg_to_png(svg, 0, 16).is_err());
+        assert!(render_svg_to_png(svg, 16, 0).is_err());
+        assert!(render_svg_to_png(svg, 0, 0).is_err());
+    }
+
+    #[test]
+    fn render_svg_to_png_produces_valid_png_header() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#112233"/></svg>"##;
+        let bytes = render_svg_to_png(svg, 16, 16).expect("valid SVG should render to PNG");
+        assert!(bytes.len() > 4);
+        assert_eq!(&bytes[..4], &[0x89, b'P', b'N', b'G']);
+    }
 }

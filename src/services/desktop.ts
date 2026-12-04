@@ -25,7 +25,9 @@ export async function applyWallpaperDesktop(
   height: number,
 ): Promise<string> {
   if (!isDesktopApp()) {
-    throw new Error('Desktop wallpaper apply is only available in the RidgeCraft desktop app.');
+    throw new Error(
+      'Desktop wallpaper apply is only available in the Atmos Wallpaper desktop app.',
+    );
   }
   return invoke<string>('apply_wallpaper_svg', { svg, width, height });
 }
@@ -40,7 +42,7 @@ export async function getDesktopInfo(): Promise<DesktopInfo | null> {
 }
 
 /**
- * Enables or disables launching RidgeCraft automatically at Windows startup.
+ * Enables or disables launching Atmos Wallpaper automatically at Windows startup.
  */
 export async function setDesktopAutostart(enabled: boolean): Promise<boolean> {
   if (!isDesktopApp()) return false;
