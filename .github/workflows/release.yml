@@ -45,9 +45,9 @@ jobs:
           releaseBody: |
             ## How to Install (Windows 10 / 11)
 
-            1. Download **`Atmos.Wallpaper___VERSION___x64-setup.exe`** below *(recommended — ~3 MB, no admin required)*.
-            2. Double-click to install. *(If Windows SmartScreen appears for unsigned open-source apps, click **More info → Run anyway**.)*
-            3. Launch **Atmos Wallpaper**, pick your favorite style, seed & colors, and click **Windows** in the bottom bar to enable **Live Auto-Refresh** and **Launch at Startup**.
+            1. Download **`Atmos.Wallpaper___VERSION___x64-setup.exe`** below *(recommended - ~3 MB, no admin required)*.
+            2. Double-click to install. *(If Windows SmartScreen appears for unsigned open-source apps, click **More info -> Run anyway**.)*
+            3. Launch **Atmos Wallpaper**, pick your favorite style, seed & colors, and click the monitor icon in the bottom bar to enable **Live Auto-Refresh** and **Launch at Startup**.
 
             ### Highlights
             - **8 Procedural Styles:** Firewatch Lookout, Horizon Lake, Torii & Valley Bridge, Moonrise Skyline, Moonlit Windmill, Pixel Lighthouse, Silk & Fluted Glass, and ASCII Terminal.
