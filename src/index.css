@@ -1,18 +1,29 @@
 @import 'tailwindcss';
 
+:root {
+  --dc-rail: #1e1f22;
+  --dc-sidebar: #2b2d31;
+  --dc-surface: #313338;
+  --dc-elevated: #383a40;
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-green: #23a55a;
+  --dc-red: #da373c;
+}
+
 @layer base {
   html,
   body,
   #root {
     height: 100%;
     margin: 0;
-    background-color: #09090b;
-    color: #f4f4f5;
+    background-color: var(--dc-rail);
+    color: #f2f3f5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Custom subtle dark scrollbars for frosted studio panels */
+  /* Discord-style thin dark scrollbars */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -23,48 +34,55 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.16);
+    background: #1a1b1e;
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: #111214;
   }
 }
 
-/* Frosted Acrylic Glass Surfaces */
-.acrylic-panel {
-  background: rgba(12, 14, 20, 0.54);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 24px 64px rgba(0, 0, 0, 0.55);
+/* Hidden scrollbar helper for compact icon rails */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.acrylic-pill {
-  background: rgba(12, 14, 20, 0.52);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 14px 36px rgba(0, 0, 0, 0.45);
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-.acrylic-surface {
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+/* Matte Discord Dark Surfaces */
+.dc-panel {
+  background-color: var(--dc-sidebar);
+  border: 1px solid #1e1f22;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-/* Tactile Custom Range Sliders */
+.dc-card {
+  background-color: var(--dc-surface);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.dc-pill {
+  background-color: var(--dc-elevated);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.dc-tooltip {
+  background-color: #111214;
+  color: #f2f3f5;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Crisp Discord-style Range Sliders */
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
-  height: 24px;
+  height: 22px;
   cursor: pointer;
 }
 
@@ -75,63 +93,74 @@ input[type='range']:focus {
 input[type='range']::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #4e5058;
+  border: 1px solid #1e1f22;
 }
 
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  height: 18px;
-  width: 18px;
-  margin-top: -7px;
+  height: 16px;
+  width: 16px;
+  margin-top: -6px;
   border-radius: 9999px;
-  background: #fbbf24;
-  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: #ffffff;
+  border: 2px solid var(--dc-blurple);
   box-shadow:
-    0 0 12px rgba(245, 158, 11, 0.55),
+    0 0 0 2px rgba(88, 101, 242, 0.2),
     0 2px 6px rgba(0, 0, 0, 0.45);
   transition:
-    transform 140ms ease,
-    box-shadow 140ms ease,
-    background-color 140ms ease;
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
 }
 
 input[type='range']:hover::-webkit-slider-thumb {
-  transform: scale(1.1);
-  background: #fcd34d;
+  transform: scale(1.12);
+  border-color: var(--dc-blurple);
   box-shadow:
-    0 0 16px rgba(251, 191, 36, 0.72),
+    0 0 0 4px rgba(88, 101, 242, 0.32),
     0 3px 8px rgba(0, 0, 0, 0.5);
 }
 
 input[type='range']:active::-webkit-slider-thumb {
-  transform: scale(1.16);
+  transform: scale(1.18);
+  border-color: var(--dc-blurple-hover);
+  box-shadow:
+    0 0 0 5px rgba(88, 101, 242, 0.42),
+    0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
 input[type='range']::-moz-range-track {
   height: 6px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #4e5058;
+  border: 1px solid #1e1f22;
 }
 
 input[type='range']::-moz-range-thumb {
-  height: 18px;
-  width: 18px;
+  height: 16px;
+  width: 16px;
   border-radius: 9999px;
-  background: #fbbf24;
-  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: #ffffff;
+  border: 2px solid var(--dc-blurple);
   box-shadow:
-    0 0 12px rgba(245, 158, 11, 0.55),
+    0 0 0 2px rgba(88, 101, 242, 0.2),
     0 2px 6px rgba(0, 0, 0, 0.45);
   transition:
-    transform 140ms ease,
-    box-shadow 140ms ease,
-    background-color 140ms ease;
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
 }
 
 input[type='range']:hover::-moz-range-thumb {
-  transform: scale(1.1);
-  background: #fcd34d;
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 4px rgba(88, 101, 242, 0.32),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+input[type='range']:active::-moz-range-thumb {
+  transform: scale(1.18);
+  border-color: var(--dc-blurple-hover);
 }
