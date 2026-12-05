@@ -1,6 +1,6 @@
 [package]
 name = "atmos-wallpaper"
-version = "0.5.0"
+version = "0.6.0"
 description = "Atmos Wallpaper — Procedural Live Wallpaper Studio"
 authors = ["Atmos Wallpaper Contributors"]
 edition = "2021"
