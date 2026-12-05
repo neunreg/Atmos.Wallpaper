@@ -1,5 +1,7 @@
 import type { ColorPalette, SceneConfig } from '../../types/scene';
 import { createNoise1D, createRng, fbm1D, hashSeed, randomRange } from '../prng';
+import { buildToriiGateSvg } from './torii/toriiGate';
+import { buildArchBridgeSvg, buildCliffPavilionSvg } from './torii/bridgeAndPavilion';
 
 function fmt(n: number): string {
   return Number.isFinite(n) ? n.toFixed(2) : '0';
@@ -76,22 +78,22 @@ function buildCedarTreePath(
 
     for (let i = 0; i < tiers; i++) {
       const u = (i + 1) / tiers;
-      const baseProfile = 0.08 + Math.pow(u, 1.12) * 0.92;
-      const skirtTuck = u > 0.84 ? 1 - ((u - 0.84) / 0.16) * 0.16 : 1;
-      const isGap = i > 0 && i < tiers - 1 && rng() < 0.16;
-      const lengthVar = isGap ? randomRange(rng, 0.62, 0.8) : randomRange(rng, 0.84, 1.18);
+      const baseProfile = 0.14 + Math.pow(u, 0.92) * 0.86;
+      const skirtTuck = u > 0.86 ? 1 - ((u - 0.86) / 0.14) * 0.12 : 1;
+      const isGap = i > 0 && i < tiers - 1 && rng() < 0.12;
+      const lengthVar = isGap ? randomRange(rng, 0.72, 0.86) : randomRange(rng, 0.88, 1.16);
       const halfW = width * 0.5 * baseProfile * skirtTuck * lengthVar;
 
       const idealTipY = topY + spireDrop + (i + 1) * tierStep;
-      const jitterY = randomRange(rng, -tierStep * 0.18, tierStep * 0.22);
+      const jitterY = randomRange(rng, -tierStep * 0.16, tierStep * 0.2);
       const tipY = clamp(idealTipY + jitterY, prevY + tierStep * 0.42, topY + crownHeight);
       const tipX = spineX(tipY) + dir * halfW;
 
-      const ctrlX = prevX + (tipX - prevX) * randomRange(rng, 0.5, 0.66);
-      const ctrlY = prevY + (tipY - prevY) * randomRange(rng, 0.16, 0.34);
+      const ctrlX = prevX + (tipX - prevX) * randomRange(rng, 0.52, 0.68);
+      const ctrlY = prevY + (tipY - prevY) * randomRange(rng, 0.18, 0.34);
 
-      const insetRatio = randomRange(rng, 0.24, 0.4) * (1 - u * 0.14);
-      const tuckLift = tierStep * randomRange(rng, 0.04, 0.18);
+      const insetRatio = randomRange(rng, 0.36, 0.52) * (1 - u * 0.1);
+      const tuckLift = tierStep * randomRange(rng, 0.04, 0.16);
       const notchY = Math.max(prevY + tierStep * 0.25, tipY - tuckLift);
       const notchX = spineX(notchY) + dir * halfW * insetRatio;
 
@@ -115,9 +117,9 @@ function buildCedarTreePath(
     }
   }
 
-  const trunkHalfW = Math.max(0.9, width * 0.075);
+  const trunkHalfW = Math.max(1.1, width * 0.085);
   const trunkTopY = topY + height * 0.86;
-  const trunkBottomY = baseY + height * 0.16;
+  const trunkBottomY = baseY + height * 0.22;
   parts.push(`L ${fmt(spineX(trunkTopY) + trunkHalfW)} ${fmt(trunkTopY)}`);
   parts.push(`L ${fmt(cx + trunkHalfW * 1.15)} ${fmt(trunkBottomY)}`);
   parts.push(`L ${fmt(cx - trunkHalfW * 1.15)} ${fmt(trunkBottomY)}`);
@@ -390,401 +392,8 @@ function buildBirdsSvg(
 }
 
 /**
- * Builds an iconic, museum-grade Myojin-style Japanese Torii gate.
- * Supports solid silhouette (for summit shrine) or mist-dissolving vertical gradient (for valley monument).
- */
-function buildToriiGateSvg(opts: {
-  cx: number;
-  baseY: number;
-  height: number;
-  fill: string;
-  rimColor: string;
-  rimOpacity: number;
-  accentColor: string;
-  nightFactor: number;
-  showLantern?: boolean;
-  unit: number;
-}): string {
-  const {
-    cx,
-    baseY,
-    height,
-    fill,
-    rimColor,
-    rimOpacity,
-    accentColor,
-    nightFactor,
-    showLantern,
-    unit,
-  } = opts;
-
-  const h = height;
-  const topY = baseY - h;
-
-  // Classic Myojin Torii proportions
-  const pillarSpreadTop = h * 0.36;
-  const pillarSpreadBottom = h * 0.41; // Subtle inward lean (korobi)
-  const pillarWTop = h * 0.068;
-  const pillarWBot = h * 0.082;
-
-  const kasagiHalfW = h * 0.66;
-  const kasagiY = topY + h * 0.075;
-  const kasagiThickCenter = h * 0.052;
-  const kasagiThickTip = h * 0.068;
-  const kasagiUpturn = h * 0.072;
-
-  const shimakiHalfW = h * 0.57;
-  const shimakiTopY = kasagiY + kasagiThickCenter * 0.88;
-  const shimakiThick = h * 0.036;
-  const shimakiUpturn = h * 0.044;
-
-  const nukiHalfW = h * 0.54;
-  const nukiY = topY + h * 0.255;
-  const nukiH = h * 0.046;
-
-  // Gakuzuka (central framed name tablet)
-  const gakuW = h * 0.076;
-  const gakuTopY = shimakiTopY + shimakiThick * 0.7;
-  const gakuBotY = nukiY + nukiH * 0.35;
-
-  // Left & Right pillars (trapezoids with inward korobi lean)
-  const lTopX = cx - pillarSpreadTop;
-  const lBotX = cx - pillarSpreadBottom;
-  const rTopX = cx + pillarSpreadTop;
-  const rBotX = cx + pillarSpreadBottom;
-  const pillarTopY = shimakiTopY + shimakiThick * 0.4;
-
-  const leftPillar = `M ${fmt(lTopX - pillarWTop * 0.5)} ${fmt(pillarTopY)} L ${fmt(lTopX + pillarWTop * 0.5)} ${fmt(pillarTopY)} L ${fmt(lBotX + pillarWBot * 0.5)} ${fmt(baseY)} L ${fmt(lBotX - pillarWBot * 0.5)} ${fmt(baseY)} Z`;
-  const rightPillar = `M ${fmt(rTopX - pillarWTop * 0.5)} ${fmt(pillarTopY)} L ${fmt(rTopX + pillarWTop * 0.5)} ${fmt(pillarTopY)} L ${fmt(rBotX + pillarWBot * 0.5)} ${fmt(baseY)} L ${fmt(rBotX - pillarWBot * 0.5)} ${fmt(baseY)} Z`;
-
-  // Daiwa (top collar rings on pillars just below shimaki)
-  const daiwaH = h * 0.026;
-  const daiwaW = pillarWTop * 1.32;
-  const daiwaY = pillarTopY + h * 0.008;
-
-  // Kasagi (gracefully upturned sweeping top lintel)
-  const kasagiPath = [
-    `M ${fmt(cx - kasagiHalfW)} ${fmt(kasagiY - kasagiUpturn)}`,
-    `C ${fmt(cx - kasagiHalfW * 0.62)} ${fmt(kasagiY + kasagiUpturn * 0.14)}, ${fmt(cx - kasagiHalfW * 0.28)} ${fmt(kasagiY)}, ${fmt(cx)} ${fmt(kasagiY)}`,
-    `C ${fmt(cx + kasagiHalfW * 0.28)} ${fmt(kasagiY)}, ${fmt(cx + kasagiHalfW * 0.62)} ${fmt(kasagiY + kasagiUpturn * 0.14)}, ${fmt(cx + kasagiHalfW)} ${fmt(kasagiY - kasagiUpturn)}`,
-    `L ${fmt(cx + kasagiHalfW * 0.94)} ${fmt(kasagiY - kasagiUpturn * 0.65 + kasagiThickTip)}`,
-    `C ${fmt(cx + kasagiHalfW * 0.56)} ${fmt(kasagiY + kasagiThickCenter * 1.12)}, ${fmt(cx + kasagiHalfW * 0.25)} ${fmt(kasagiY + kasagiThickCenter)}, ${fmt(cx)} ${fmt(kasagiY + kasagiThickCenter)}`,
-    `C ${fmt(cx - kasagiHalfW * 0.25)} ${fmt(kasagiY + kasagiThickCenter)}, ${fmt(cx - kasagiHalfW * 0.56)} ${fmt(kasagiY + kasagiThickCenter * 1.12)}, ${fmt(cx - kasagiHalfW * 0.94)} ${fmt(kasagiY - kasagiUpturn * 0.65 + kasagiThickTip)}`,
-    'Z',
-  ].join(' ');
-
-  // Top rim highlight along kasagi crest
-  const kasagiRim = [
-    `M ${fmt(cx - kasagiHalfW)} ${fmt(kasagiY - kasagiUpturn)}`,
-    `C ${fmt(cx - kasagiHalfW * 0.62)} ${fmt(kasagiY + kasagiUpturn * 0.14)}, ${fmt(cx - kasagiHalfW * 0.28)} ${fmt(kasagiY)}, ${fmt(cx)} ${fmt(kasagiY)}`,
-    `C ${fmt(cx + kasagiHalfW * 0.28)} ${fmt(kasagiY)}, ${fmt(cx + kasagiHalfW * 0.62)} ${fmt(kasagiY + kasagiUpturn * 0.14)}, ${fmt(cx + kasagiHalfW)} ${fmt(kasagiY - kasagiUpturn)}`,
-  ].join(' ');
-
-  // Shimaki (secondary curved beam under kasagi)
-  const shimakiPath = [
-    `M ${fmt(cx - shimakiHalfW)} ${fmt(shimakiTopY - shimakiUpturn)}`,
-    `Q ${fmt(cx)} ${fmt(shimakiTopY + shimakiUpturn * 0.28)} ${fmt(cx + shimakiHalfW)} ${fmt(shimakiTopY - shimakiUpturn)}`,
-    `L ${fmt(cx + shimakiHalfW * 0.95)} ${fmt(shimakiTopY - shimakiUpturn * 0.7 + shimakiThick)}`,
-    `Q ${fmt(cx)} ${fmt(shimakiTopY + shimakiThick + shimakiUpturn * 0.22)} ${fmt(cx - shimakiHalfW * 0.95)} ${fmt(shimakiTopY - shimakiUpturn * 0.7 + shimakiThick)}`,
-    'Z',
-  ].join(' ');
-
-  // Nuki (horizontal tie beam with subtle tapered ends)
-  const nukiPath = [
-    `M ${fmt(cx - nukiHalfW)} ${fmt(nukiY + nukiH * 0.12)}`,
-    `L ${fmt(cx + nukiHalfW)} ${fmt(nukiY + nukiH * 0.12)}`,
-    `L ${fmt(cx + nukiHalfW * 0.97)} ${fmt(nukiY + nukiH)}`,
-    `L ${fmt(cx - nukiHalfW * 0.97)} ${fmt(nukiY + nukiH)}`,
-    'Z',
-  ].join(' ');
-
-  // Kusabi wedges flanking pillar/nuki intersections
-  const wedgeW = pillarWTop * 1.48;
-  const wedgeH = nukiH * 1.38;
-  const nukiCenterFrac = clamp((nukiY - pillarTopY) / (baseY - pillarTopY), 0, 1);
-  const lNukiX = lerp(lTopX, lBotX, nukiCenterFrac);
-  const rNukiX = lerp(rTopX, rBotX, nukiCenterFrac);
-
-  // Optional warm stone lantern (toro) beside summit Torii
-  let lanternSvg = '';
-  if (showLantern) {
-    const lx = cx - pillarSpreadBottom * 1.75;
-    const ly = baseY + h * 0.06;
-    const lh = h * 0.26;
-    const lw = lh * 0.42;
-    const glowOp = clamp(0.18 + nightFactor * 0.72, 0.18, 0.9);
-    lanternSvg = `
-      <g class="ts-stone-lantern">
-        <rect x="${fmt(lx - lw * 0.18)}" y="${fmt(ly - lh * 0.56)}" width="${fmt(lw * 0.36)}" height="${fmt(lh * 0.62)}" fill="${fill}" />
-        <rect x="${fmt(lx - lw * 0.42)}" y="${fmt(ly - lh * 0.08)}" width="${fmt(lw * 0.84)}" height="${fmt(lh * 0.12)}" fill="${fill}" />
-        <rect x="${fmt(lx - lw * 0.36)}" y="${fmt(ly - lh * 0.82)}" width="${fmt(lw * 0.72)}" height="${fmt(lh * 0.28)}" fill="${fill}" />
-        <path d="M ${fmt(lx - lw * 0.62)} ${fmt(ly - lh * 0.82)} Q ${fmt(lx)} ${fmt(ly - lh * 1.15)} ${fmt(lx + lw * 0.62)} ${fmt(ly - lh * 0.82)} Z" fill="${fill}" />
-        <circle cx="${fmt(lx)}" cy="${fmt(ly - lh * 0.68)}" r="${fmt(lw * 0.95)}" fill="${accentColor}" opacity="${fmt(glowOp * 0.28)}" filter="url(#ts-soft-glow)" />
-        <rect x="${fmt(lx - lw * 0.16)}" y="${fmt(ly - lh * 0.76)}" width="${fmt(lw * 0.32)}" height="${fmt(lh * 0.16)}" rx="${fmt(0.6 * unit)}" fill="${accentColor}" opacity="${fmt(glowOp)}" />
-      </g>`;
-  }
-
-  return `
-    <g class="ts-torii-gate">
-      <path d="${leftPillar}" fill="${fill}" />
-      <path d="${rightPillar}" fill="${fill}" />
-      <rect x="${fmt(lTopX - daiwaW * 0.5)}" y="${fmt(daiwaY)}" width="${fmt(daiwaW)}" height="${fmt(daiwaH)}" rx="${fmt(0.8 * unit)}" fill="${fill}" />
-      <rect x="${fmt(rTopX - daiwaW * 0.5)}" y="${fmt(daiwaY)}" width="${fmt(daiwaW)}" height="${fmt(daiwaH)}" rx="${fmt(0.8 * unit)}" fill="${fill}" />
-      <path d="${nukiPath}" fill="${fill}" />
-      <rect x="${fmt(lNukiX - wedgeW * 0.5)}" y="${fmt(nukiY - (wedgeH - nukiH) * 0.45)}" width="${fmt(wedgeW)}" height="${fmt(wedgeH)}" rx="${fmt(0.6 * unit)}" fill="${fill}" />
-      <rect x="${fmt(rNukiX - wedgeW * 0.5)}" y="${fmt(nukiY - (wedgeH - nukiH) * 0.45)}" width="${fmt(wedgeW)}" height="${fmt(wedgeH)}" rx="${fmt(0.6 * unit)}" fill="${fill}" />
-      <rect x="${fmt(cx - gakuW * 0.5)}" y="${fmt(gakuTopY)}" width="${fmt(gakuW)}" height="${fmt(gakuBotY - gakuTopY)}" rx="${fmt(0.8 * unit)}" fill="${fill}" />
-      <path d="${shimakiPath}" fill="${fill}" />
-      <path d="${kasagiPath}" fill="${fill}" />
-      ${
-        rimOpacity > 0.02
-          ? `<path d="${kasagiRim}" fill="none" stroke="${rimColor}" stroke-width="${fmt(Math.max(1.1 * unit, h * 0.008))}" stroke-linecap="round" opacity="${fmt(rimOpacity)}" />`
-          : ''
-      }
-      ${lanternSvg}
-    </g>`;
-}
-
-/**
- * Builds a traditional multi-tiered Japanese cliffside pagoda silhouette
- * with gracefully upturned concave roof eaves, central sorin spire, and subtle lit shoji windows.
- */
-function buildPagodaSvg(opts: {
-  cx: number;
-  baseY: number;
-  height: number;
-  fill: string;
-  rimColor: string;
-  accentColor: string;
-  nightFactor: number;
-  unit: number;
-}): string {
-  const { cx, baseY, height, fill, rimColor, accentColor, nightFactor, unit } = opts;
-  const tiers = 4;
-  const spireH = height * 0.2;
-  const basePlinthH = height * 0.1;
-  const bodyH = height - spireH - basePlinthH;
-  const tierStep = bodyH / tiers;
-
-  const parts: string[] = [];
-  const winGlowOp = clamp(0.14 + nightFactor * 0.72, 0.14, 0.86);
-
-  // Stone foundation plinth seated firmly into the cliff
-  const plinthTopW = height * 0.4;
-  const plinthBotW = height * 0.48;
-  parts.push(
-    `<path d="M ${fmt(cx - plinthTopW * 0.5)} ${fmt(baseY - basePlinthH)} L ${fmt(cx + plinthTopW * 0.5)} ${fmt(baseY - basePlinthH)} L ${fmt(cx + plinthBotW * 0.5)} ${fmt(baseY + height * 0.08)} L ${fmt(cx - plinthBotW * 0.5)} ${fmt(baseY + height * 0.08)} Z" fill="${fill}" />`,
-  );
-
-  let currentY = baseY - basePlinthH;
-
-  for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1);
-    const scale = lerp(1.0, 0.58, t);
-    const wallW = height * 0.3 * scale;
-    const wallH = tierStep * 0.56;
-    const roofHalfW = height * 0.34 * scale;
-    const roofH = tierStep * 0.54;
-    const eaveLift = roofH * 0.36;
-
-    const wallTopY = currentY - wallH;
-    const roofTopY = wallTopY - roofH * 0.72;
-
-    // Tier wall core
-    parts.push(
-      `<rect x="${fmt(cx - wallW * 0.5)}" y="${fmt(wallTopY)}" width="${fmt(wallW)}" height="${fmt(wallH + 1)}" fill="${fill}" />`,
-    );
-
-    // Subtle glowing shoji window slits
-    const winW = wallW * 0.16;
-    const winH = wallH * 0.44;
-    const winY = wallTopY + wallH * 0.28;
-    parts.push(
-      `<rect x="${fmt(cx - winW * 0.5)}" y="${fmt(winY)}" width="${fmt(winW)}" height="${fmt(winH)}" fill="${accentColor}" opacity="${fmt(winGlowOp)}" />`,
-    );
-    if (i < 2) {
-      parts.push(
-        `<rect x="${fmt(cx - wallW * 0.32)}" y="${fmt(winY)}" width="${fmt(winW * 0.75)}" height="${fmt(winH)}" fill="${accentColor}" opacity="${fmt(winGlowOp * 0.75)}" />`,
-        `<rect x="${fmt(cx + wallW * 0.32 - winW * 0.75)}" y="${fmt(winY)}" width="${fmt(winW * 0.75)}" height="${fmt(winH)}" fill="${accentColor}" opacity="${fmt(winGlowOp * 0.75)}" />`,
-      );
-    }
-
-    // Sweeping upturned roof eaves (concave cubic Bezier curves)
-    const roofInnerHalfW = wallW * 0.52;
-    const roofPath = [
-      `M ${fmt(cx - roofInnerHalfW)} ${fmt(roofTopY)}`,
-      `L ${fmt(cx + roofInnerHalfW)} ${fmt(roofTopY)}`,
-      `C ${fmt(cx + roofHalfW * 0.65)} ${fmt(wallTopY + roofH * 0.04)}, ${fmt(cx + roofHalfW * 0.9)} ${fmt(wallTopY + roofH * 0.05)}, ${fmt(cx + roofHalfW)} ${fmt(wallTopY - eaveLift)}`,
-      `L ${fmt(cx + roofHalfW * 0.92)} ${fmt(wallTopY + roofH * 0.18)}`,
-      `Q ${fmt(cx + roofHalfW * 0.52)} ${fmt(wallTopY + roofH * 0.2)} ${fmt(cx + wallW * 0.48)} ${fmt(wallTopY + roofH * 0.08)}`,
-      `L ${fmt(cx - wallW * 0.48)} ${fmt(wallTopY + roofH * 0.08)}`,
-      `Q ${fmt(cx - roofHalfW * 0.52)} ${fmt(wallTopY + roofH * 0.2)} ${fmt(cx - roofHalfW * 0.92)} ${fmt(wallTopY + roofH * 0.18)}`,
-      `L ${fmt(cx - roofHalfW)} ${fmt(wallTopY - eaveLift)}`,
-      `C ${fmt(cx - roofHalfW * 0.9)} ${fmt(wallTopY + roofH * 0.05)}, ${fmt(cx - roofHalfW * 0.65)} ${fmt(wallTopY + roofH * 0.04)}, ${fmt(cx - roofInnerHalfW)} ${fmt(roofTopY)}`,
-      'Z',
-    ].join(' ');
-    parts.push(`<path d="${roofPath}" fill="${fill}" />`);
-
-    // Subtle sunlit top eave rim
-    parts.push(
-      `<path d="M ${fmt(cx - roofHalfW)} ${fmt(wallTopY - eaveLift)} C ${fmt(cx - roofHalfW * 0.68)} ${fmt(wallTopY + roofH * 0.03)}, ${fmt(cx - roofInnerHalfW * 1.15)} ${fmt(roofTopY + roofH * 0.1)}, ${fmt(cx - roofInnerHalfW)} ${fmt(roofTopY)} L ${fmt(cx + roofInnerHalfW)} ${fmt(roofTopY)} C ${fmt(cx + roofInnerHalfW * 1.15)} ${fmt(roofTopY + roofH * 0.1)}, ${fmt(cx + roofHalfW * 0.68)} ${fmt(wallTopY + roofH * 0.03)}, ${fmt(cx + roofHalfW)} ${fmt(wallTopY - eaveLift)}" fill="none" stroke="${rimColor}" stroke-width="${fmt(Math.max(0.8 * unit, height * 0.005))}" opacity="0.28" />`,
-    );
-
-    currentY = roofTopY + roofH * 0.08;
-  }
-
-  // Sorin spire finial on the top roof
-  const spireBaseY = currentY + tierStep * 0.04;
-  const spireTopY = spireBaseY - spireH;
-  const spireW = Math.max(1.4 * unit, height * 0.016);
-  parts.push(
-    `<path d="M ${fmt(cx - spireW * 1.5)} ${fmt(spireBaseY)} L ${fmt(cx)} ${fmt(spireTopY)} L ${fmt(cx + spireW * 1.5)} ${fmt(spireBaseY)} Z" fill="${fill}" />`,
-  );
-  // Decorative kurin rings along the spire
-  for (let r = 0; r < 4; r++) {
-    const ry = lerp(spireBaseY - spireH * 0.22, spireTopY + spireH * 0.24, r / 3);
-    const rw = spireW * lerp(3.1, 1.8, r / 3);
-    parts.push(
-      `<line x1="${fmt(cx - rw)}" y1="${fmt(ry)}" x2="${fmt(cx + rw)}" y2="${fmt(ry)}" stroke="${fill}" stroke-width="${fmt(Math.max(0.9 * unit, spireW * 0.7))}" stroke-linecap="round" />`,
-    );
-  }
-
-  return `<g class="ts-pagoda">${parts.join('')}</g>`;
-}
-
-/**
- * Builds a sweeping parabolic stone/steel arch viaduct bridge spanning a forested gorge.
- */
-function buildArchBridgeSvg(opts: {
-  xLeft: number;
-  xRight: number;
-  deckY: number;
-  springY: number;
-  fill: string;
-  highlightColor: string;
-  accentColor: string;
-  nightFactor: number;
-  unit: number;
-}): string {
-  const { xLeft, xRight, deckY, springY, fill, highlightColor, accentColor, nightFactor, unit } =
-    opts;
-  const span = xRight - xLeft;
-  const archRise = Math.max(48 * unit, (springY - deckY) * 0.86);
-  const crownY = deckY + Math.max(12 * unit, (springY - deckY) * 0.14);
-
-  const deckH = Math.max(8 * unit, span * 0.014);
-  const parapetH = Math.max(3.2 * unit, deckH * 0.42);
-  const ribCrownThick = Math.max(7.5 * unit, span * 0.013);
-  const ribSpringThick = ribCrownThick * 2.15;
-
-  // Parabolic arch centerlines (extrados & intrados)
-  const samples = 48;
-  const upperPts: Array<{ x: number; y: number }> = [];
-  const lowerPts: Array<{ x: number; y: number }> = [];
-
-  const archCenterY = (t: number): number => {
-    const u = 2 * t - 1; // -1..1
-    return crownY + archRise * u * u;
-  };
-
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples;
-    const x = lerp(xLeft, xRight, t);
-    const u = Math.abs(2 * t - 1);
-    const thick = lerp(ribCrownThick, ribSpringThick, u * u);
-    const cy = archCenterY(t);
-    upperPts.push({ x, y: cy - thick * 0.35 });
-    lowerPts.push({ x, y: cy + thick * 0.65 });
-  }
-
-  const archRibParts: string[] = [`M ${fmt(upperPts[0].x)} ${fmt(upperPts[0].y)}`];
-  for (let i = 1; i <= samples; i++) {
-    archRibParts.push(`L ${fmt(upperPts[i].x)} ${fmt(upperPts[i].y)}`);
-  }
-  for (let i = samples; i >= 0; i--) {
-    archRibParts.push(`L ${fmt(lowerPts[i].x)} ${fmt(lowerPts[i].y)}`);
-  }
-  archRibParts.push('Z');
-
-  // Rim highlight along the upper edge of the parabolic arch
-  const archRimParts: string[] = [`M ${fmt(upperPts[0].x)} ${fmt(upperPts[0].y)}`];
-  for (let i = 1; i <= samples; i++) {
-    archRimParts.push(`L ${fmt(upperPts[i].x)} ${fmt(upperPts[i].y)}`);
-  }
-
-  // Evenly spaced vertical spandrel piers connecting arch rib to deck
-  const pierCount = clamp(Math.round(span / (48 * unit)), 10, 18);
-  const pierW = Math.max(3.2 * unit, span * 0.0068);
-  const piers: string[] = [];
-
-  for (let i = 1; i < pierCount; i++) {
-    const t = i / pierCount;
-    const px = lerp(xLeft, xRight, t);
-    const pyBot = archCenterY(t) + ribCrownThick * 0.15;
-    const pyTop = deckY + deckH * 0.5;
-    const ph = Math.max(0, pyBot - pyTop);
-    if (ph > 2 * unit) {
-      piers.push(
-        `<rect x="${fmt(px - pierW * 0.5)}" y="${fmt(pyTop)}" width="${fmt(pierW)}" height="${fmt(ph)}" fill="${fill}" />`,
-      );
-    }
-  }
-
-  // Sturdy cliffside abutment piers anchored deep into left & right gorge walls
-  const abutW = Math.max(18 * unit, span * 0.036);
-  const abutH = (springY - deckY) * 1.45;
-  const abutments = `
-    <rect x="${fmt(xLeft - abutW * 0.55)}" y="${fmt(deckY)}" width="${fmt(abutW)}" height="${fmt(abutH)}" fill="${fill}" />
-    <rect x="${fmt(xRight - abutW * 0.45)}" y="${fmt(deckY)}" width="${fmt(abutW)}" height="${fmt(abutH)}" fill="${fill}" />
-  `;
-
-  // Roadway deck extending cleanly into both cliffs + parapet railing
-  const deckExt = span * 0.14;
-  const deckX0 = xLeft - deckExt;
-  const deckX1 = xRight + deckExt;
-  const deckRect = `
-    <rect x="${fmt(deckX0)}" y="${fmt(deckY)}" width="${fmt(deckX1 - deckX0)}" height="${fmt(deckH)}" fill="${fill}" />
-    <line x1="${fmt(deckX0)}" y1="${fmt(deckY - parapetH)}" x2="${fmt(deckX1)}" y2="${fmt(deckY - parapetH)}" stroke="${fill}" stroke-width="${fmt(Math.max(1.6 * unit, parapetH * 0.45))}" />
-    <line x1="${fmt(deckX0)}" y1="${fmt(deckY + 0.8 * unit)}" x2="${fmt(deckX1)}" y2="${fmt(deckY + 0.8 * unit)}" stroke="${highlightColor}" stroke-width="${fmt(Math.max(1.0 * unit, deckH * 0.14))}" opacity="0.28" />
-  `;
-
-  // Parapet vertical posts + optional warm viaduct lamps at twilight/night
-  const railPosts: string[] = [];
-  const lamps: string[] = [];
-  const postStep = Math.max(18 * unit, span / 26);
-  const lampOp = clamp((nightFactor - 0.2) * 1.1, 0, 0.85);
-  let postIdx = 0;
-
-  for (let x = deckX0 + postStep * 0.5; x < deckX1; x += postStep) {
-    railPosts.push(
-      `<line x1="${fmt(x)}" y1="${fmt(deckY - parapetH)}" x2="${fmt(x)}" y2="${fmt(deckY)}" stroke="${fill}" stroke-width="${fmt(Math.max(1.0 * unit, 1.3 * unit))}" />`,
-    );
-    if (lampOp > 0.08 && postIdx % 4 === 2 && x > xLeft && x < xRight) {
-      const ly = deckY - parapetH - 5 * unit;
-      lamps.push(
-        `<line x1="${fmt(x)}" y1="${fmt(deckY - parapetH)}" x2="${fmt(x)}" y2="${fmt(ly)}" stroke="${fill}" stroke-width="${fmt(1.1 * unit)}" />`,
-        `<circle cx="${fmt(x)}" cy="${fmt(ly)}" r="${fmt(5.5 * unit)}" fill="${accentColor}" opacity="${fmt(lampOp * 0.35)}" filter="url(#ts-soft-glow)" />`,
-        `<circle cx="${fmt(x)}" cy="${fmt(ly)}" r="${fmt(1.6 * unit)}" fill="${accentColor}" opacity="${fmt(lampOp)}" />`,
-      );
-    }
-    postIdx++;
-  }
-
-  return `
-    <g class="ts-arch-bridge">
-      ${abutments}
-      ${piers.join('')}
-      <path d="${archRibParts.join(' ')}" fill="${fill}" />
-      <path d="${archRimParts.join(' ')}" fill="none" stroke="${highlightColor}" stroke-width="${fmt(Math.max(1.0 * unit, ribCrownThick * 0.16))}" opacity="0.24" />
-      ${deckRect}
-      <g class="ts-bridge-rail">${railPosts.join('')}</g>
-      ${lamps.length > 0 ? `<g class="ts-bridge-lamps">${lamps.join('')}</g>` : ''}
-    </g>`;
-}
-
-/**
  * Populates a ridge with Japanese cedar/pine silhouettes, optionally excluding a clear zone
- * (e.g. around a Torii gate or pagoda).
+ * (e.g. around a Torii gate or pavilion).
  */
 function buildRidgeForestSvg(opts: {
   ridge: RidgeLayerData;
@@ -818,7 +427,7 @@ function buildRidgeForestSvg(opts: {
   const xStart = width * xStartRatio;
   const xEnd = width * xEndRatio;
   const avgH = (minHeight + maxHeight) * 0.5;
-  const baseSpacing = clamp(avgH * 0.36, 9 * unit, 38 * unit);
+  const baseSpacing = clamp(avgH * 0.34, 8.5 * unit, 34 * unit);
   const spacing = baseSpacing / clamp(treeDensity, 0.18, 1.0);
 
   const paths: string[] = [];
@@ -826,12 +435,12 @@ function buildRidgeForestSvg(opts: {
 
   while (x < xEnd) {
     const excluded = excludeZones.some((z) => x >= z.xMin && x <= z.xMax);
-    if (!excluded && rng() < 0.72 + treeDensity * 0.25) {
+    if (!excluded && rng() < 0.78 + treeDensity * 0.2) {
       const h = randomRange(rng, minHeight, maxHeight);
-      const w = h * randomRange(rng, 0.25, 0.36);
-      const lean = randomRange(rng, -w * 0.12, w * 0.12);
+      const w = h * randomRange(rng, 0.34, 0.44);
+      const lean = randomRange(rng, -w * 0.1, w * 0.1);
       const tiers = Math.floor(randomRange(rng, 6, 9));
-      const baseY = ridge.sampleY(x) + h * 0.05;
+      const baseY = ridge.sampleY(x) + 8 * unit;
       paths.push(`<path d="${buildCedarTreePath(x, baseY, h, w, lean, tiers, rng)}" />`);
     }
     x += spacing * randomRange(rng, 0.58, 1.38);
@@ -1046,7 +655,6 @@ export function renderToriiSanctuarySvg(
 
   // Compose terrain, architecture, mist, and birds per landmark mode
   const sceneLayers: string[] = [];
-  const extraDefs: string[] = [];
   const segments = Math.max(72, Math.round(width / 22));
 
   if (landmark === 'valley-torii') {
@@ -1121,22 +729,12 @@ export function renderToriiSanctuarySvg(
     const toriiCx = width * 0.5;
     const toriiBaseY = height * 0.89;
 
-    extraDefs.push(`
-      <linearGradient id="ts-torii-fade-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="${toriiColor}" stop-opacity="0.98" />
-        <stop offset="62%" stop-color="${toriiColor}" stop-opacity="0.94" />
-        <stop offset="86%" stop-color="${toriiColor}" stop-opacity="0.52" />
-        <stop offset="100%" stop-color="${palette.mistColor}" stop-opacity="0.06" />
-      </linearGradient>`);
-
     sceneLayers.push(
       buildToriiGateSvg({
         cx: toriiCx,
         baseY: toriiBaseY,
         height: toriiHeight,
-        fill: 'url(#ts-torii-fade-grad)',
-        rimColor: palette.celestial,
-        rimOpacity: 0.36 * (1 - nightFactor * 0.25),
+        fill: toriiColor,
         accentColor: palette.accentLight,
         nightFactor,
         unit,
@@ -1289,14 +887,13 @@ export function renderToriiSanctuarySvg(
         sceneLayers.push(
           buildToriiGateSvg({
             cx: summitX,
-            baseY: summitY + summitToriiH * 0.08,
+            baseY: summitY + summitToriiH * 0.04,
             height: summitToriiH,
             fill: ridge.color,
-            rimColor: palette.celestial,
-            rimOpacity: 0.44 * (1 - nightFactor * 0.2),
             accentColor: palette.accentLight,
             nightFactor,
             showLantern: true,
+            sampleGroundY: ridge.sampleY,
             unit,
           }),
         );
@@ -1467,7 +1064,6 @@ export function renderToriiSanctuarySvg(
         deckY: bridgeDeckY,
         springY: bridgeSpringY,
         fill: bridgeColor,
-        highlightColor: palette.celestial,
         accentColor: palette.accentLight,
         nightFactor,
         unit,
@@ -1563,19 +1159,16 @@ export function renderToriiSanctuarySvg(
       sampleY: sampleRightCliffY,
     };
 
-    // Multi-tiered Cliffside Pagoda perched on the left cliff overlooking the viaduct
-    const pagodaH = clamp(Math.min(width, height) * 0.21, 130 * unit, 235 * unit);
+    // Cliffside pavilion perched on the left cliff overlooking the viaduct
+    const pagodaH = clamp(Math.min(width, height) * 0.165, 95 * unit, 185 * unit);
     const pagodaBaseY = sampleLeftCliffY(pagodaPlatformX) + pagodaH * 0.04;
 
     sceneLayers.push(
-      buildPagodaSvg({
+      buildCliffPavilionSvg({
         cx: pagodaPlatformX,
         baseY: pagodaBaseY,
         height: pagodaH,
         fill: cliffColor,
-        rimColor: palette.celestial,
-        accentColor: palette.accentLight,
-        nightFactor,
         unit,
       }),
     );
@@ -1693,7 +1286,6 @@ export function renderToriiSanctuarySvg(
     </filter>`
         : ''
     }
-    ${extraDefs.join('\n    ')}
   </defs>
 
   <!-- Sky Backdrop -->
