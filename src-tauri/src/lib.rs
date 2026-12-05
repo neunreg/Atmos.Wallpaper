@@ -24,6 +24,28 @@ pub struct DesktopInfo {
     pub autostart: bool,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonitorInfo {
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub x: i32,
+    pub y: i32,
+    pub scale_factor: f64,
+    pub is_primary: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MultiMonitorLayout {
+    pub monitors: Vec<MonitorInfo>,
+    pub total_width: u32,
+    pub total_height: u32,
+    pub primary_width: u32,
+    pub primary_height: u32,
+}
+
 fn atmos_data_dir() -> Result<PathBuf, String> {
     let base = dirs::data_local_dir()
         .ok_or_else(|| "Unable to resolve local application data directory".to_string())?;
@@ -127,8 +149,79 @@ fn set_windows_wallpaper(_path: &PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(windows)]
+fn set_windows_wallpaper_style(fit_mode: &str) -> Result<(), String> {
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ,
+    };
+
+    let subkey = encode_wide_null("Control Panel\\Desktop");
+    let mut hkey: HKEY = std::ptr::null_mut();
+
+    let open_status = unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            0,
+            KEY_SET_VALUE,
+            &mut hkey,
+        )
+    };
+
+    if open_status != ERROR_SUCCESS {
+        return Err(format!(
+            "Failed to open Windows Desktop registry key for writing (code {open_status})"
+        ));
+    }
+
+    let style_value = if fit_mode == "span" { "22" } else { "10" };
+    let write_reg_sz = |name: &str, value: &str| -> Result<(), String> {
+        let wide_name = encode_wide_null(name);
+        let wide_val = encode_wide_null(value);
+        let byte_len = (wide_val.len() * std::mem::size_of::<u16>()) as u32;
+        let status = unsafe {
+            RegSetValueExW(
+                hkey,
+                wide_name.as_ptr(),
+                0,
+                REG_SZ,
+                wide_val.as_ptr() as *const u8,
+                byte_len,
+            )
+        };
+        if status == ERROR_SUCCESS {
+            Ok(())
+        } else {
+            Err(format!(
+                "Failed to set Windows Desktop registry value {name} (code {status})"
+            ))
+        }
+    };
+
+    let result = write_reg_sz("WallpaperStyle", style_value)
+        .and_then(|_| write_reg_sz("TileWallpaper", "0"));
+
+    unsafe {
+        RegCloseKey(hkey);
+    }
+
+    result
+}
+
+#[cfg(not(windows))]
+fn set_windows_wallpaper_style(_fit_mode: &str) -> Result<(), String> {
+    Ok(())
+}
+
 #[tauri::command]
-async fn apply_wallpaper_svg(svg: String, width: u32, height: u32) -> Result<String, String> {
+async fn apply_wallpaper_svg(
+    svg: String,
+    width: u32,
+    height: u32,
+    fit_mode: Option<String>,
+) -> Result<String, String> {
+    let mode = fit_mode.unwrap_or_else(|| "fill".to_string());
     tauri::async_runtime::spawn_blocking(move || {
         let png_bytes = render_svg_to_png(&svg, width, height)?;
         let data_dir = atmos_data_dir()?;
@@ -145,6 +238,7 @@ async fn apply_wallpaper_svg(svg: String, width: u32, height: u32) -> Result<Str
         fs::write(&next_path, &png_bytes)
             .map_err(|e| format!("Failed to save wallpaper PNG: {e}"))?;
 
+        set_windows_wallpaper_style(&mode)?;
         set_windows_wallpaper(&next_path)?;
 
         let _ = fs::remove_file(&prev_path);
@@ -251,7 +345,7 @@ fn set_autostart_impl(enabled: bool) -> Result<bool, String> {
     let result = if enabled {
         let exe_path = std::env::current_exe()
             .map_err(|e| format!("Failed to resolve Atmos Wallpaper executable path: {e}"))?;
-        let quoted_cmd = format!("\"{}\"", exe_path.display());
+        let quoted_cmd = format!("\"{}\" --minimized", exe_path.display());
         let wide_cmd = encode_wide_null(&quoted_cmd);
         let byte_len = (wide_cmd.len() * std::mem::size_of::<u16>()) as u32;
 
@@ -324,6 +418,94 @@ fn get_desktop_info() -> Result<DesktopInfo, String> {
     })
 }
 
+#[tauri::command]
+fn get_monitors(app: AppHandle) -> Result<MultiMonitorLayout, String> {
+    let available = app
+        .available_monitors()
+        .map_err(|e| format!("Failed to enumerate monitors: {e}"))?;
+    let primary = app
+        .primary_monitor()
+        .map_err(|e| format!("Failed to detect primary monitor: {e}"))?;
+
+    let primary_key = primary.as_ref().map(|m| {
+        let pos = m.position();
+        let size = m.size();
+        (pos.x, pos.y, size.width, size.height)
+    });
+
+    if available.is_empty() {
+        return Ok(MultiMonitorLayout {
+            monitors: Vec::new(),
+            total_width: 0,
+            total_height: 0,
+            primary_width: 0,
+            primary_height: 0,
+        });
+    }
+
+    let mut monitors = Vec::with_capacity(available.len());
+    let mut min_x = i64::MAX;
+    let mut min_y = i64::MAX;
+    let mut max_x = i64::MIN;
+    let mut max_y = i64::MIN;
+    let mut matched_primary = false;
+
+    for (idx, m) in available.iter().enumerate() {
+        let pos = m.position();
+        let size = m.size();
+        let name = m
+            .name()
+            .cloned()
+            .unwrap_or_else(|| format!("Display {}", idx + 1));
+        let is_primary = primary_key == Some((pos.x, pos.y, size.width, size.height));
+        if is_primary {
+            matched_primary = true;
+        }
+
+        let x0 = pos.x as i64;
+        let y0 = pos.y as i64;
+        let x1 = x0 + size.width as i64;
+        let y1 = y0 + size.height as i64;
+        min_x = min_x.min(x0);
+        min_y = min_y.min(y0);
+        max_x = max_x.max(x1);
+        max_y = max_y.max(y1);
+
+        monitors.push(MonitorInfo {
+            name,
+            width: size.width,
+            height: size.height,
+            x: pos.x,
+            y: pos.y,
+            scale_factor: m.scale_factor(),
+            is_primary,
+        });
+    }
+
+    if !matched_primary {
+        if let Some(first) = monitors.first_mut() {
+            first.is_primary = true;
+        }
+    }
+
+    let (primary_width, primary_height) = monitors
+        .iter()
+        .find(|m| m.is_primary)
+        .map(|m| (m.width, m.height))
+        .unwrap_or((0, 0));
+
+    let total_width = (max_x - min_x).max(1) as u32;
+    let total_height = (max_y - min_y).max(1) as u32;
+
+    Ok(MultiMonitorLayout {
+        monitors,
+        total_width,
+        total_height,
+        primary_width,
+        primary_height,
+    })
+}
+
 fn show_and_focus_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -373,6 +555,12 @@ pub fn run() {
             }
 
             tray_builder.build(app)?;
+
+            let start_minimized = std::env::args().any(|a| a == "--minimized" || a == "--tray");
+            if !start_minimized {
+                show_and_focus_main(app.handle());
+            }
+
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -388,6 +576,7 @@ pub fn run() {
             get_autostart,
             set_autostart,
             get_desktop_info,
+            get_monitors,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Atmos Wallpaper");

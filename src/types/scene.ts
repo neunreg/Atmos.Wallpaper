@@ -10,7 +10,27 @@ export type WallpaperStyle =
 
 export type WeatherCondition = 'clear' | 'mist' | 'overcast' | 'rain' | 'snow' | 'storm';
 
-export type LandmarkType = 'watchtower' | 'cabin' | 'hiker' | 'none';
+export type LandmarkType = 'watchtower' | 'cabin' | 'hiker' | 'campfire' | 'observatory' | 'none';
+
+export type MonitorFitMode = 'fill' | 'span';
+
+export interface MonitorInfo {
+  name: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+  scaleFactor: number;
+  isPrimary: boolean;
+}
+
+export interface MultiMonitorLayout {
+  monitors: MonitorInfo[];
+  totalWidth: number;
+  totalHeight: number;
+  primaryWidth: number;
+  primaryHeight: number;
+}
 
 export type SanctuaryLandmark = 'valley-torii' | 'summit-torii' | 'arch-bridge';
 
@@ -78,6 +98,8 @@ export interface SceneConfig {
   /** Subtle poster film grain intensity (0..1). */
   grainIntensity: number;
   landmark: LandmarkType;
+  /** Combinable landmarks for wilderness scenes (multiple landmarks can be active simultaneously). */
+  landmarks: LandmarkType[];
   showPowerLines: boolean;
   showRiver: boolean;
   showBirds: boolean;
@@ -202,6 +224,7 @@ export const DEFAULT_SCENE_CONFIG: SceneConfig = {
   mistIntensity: 0.4,
   grainIntensity: 0.25,
   landmark: 'watchtower',
+  landmarks: ['watchtower'],
   showPowerLines: true,
   showRiver: false,
   showBirds: true,

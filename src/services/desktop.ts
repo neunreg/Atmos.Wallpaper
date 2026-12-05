@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import type { MonitorFitMode, MultiMonitorLayout } from '../types/scene';
 
 export interface DesktopInfo {
   dataDir: string;
@@ -23,13 +24,23 @@ export async function applyWallpaperDesktop(
   svg: string,
   width: number,
   height: number,
+  fitMode: MonitorFitMode = 'fill',
 ): Promise<string> {
   if (!isDesktopApp()) {
     throw new Error(
       'Desktop wallpaper apply is only available in the Atmos Wallpaper desktop app.',
     );
   }
-  return invoke<string>('apply_wallpaper_svg', { svg, width, height });
+  return invoke<string>('apply_wallpaper_svg', { svg, width, height, fitMode });
+}
+
+/**
+ * Retrieves connected monitor layout and virtual desktop dimensions.
+ * Returns null in web browser mode.
+ */
+export async function getMonitors(): Promise<MultiMonitorLayout | null> {
+  if (!isDesktopApp()) return null;
+  return invoke<MultiMonitorLayout>('get_monitors');
 }
 
 /**

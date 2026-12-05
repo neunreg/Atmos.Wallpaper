@@ -1,5 +1,34 @@
-import type { ColorPalette, SceneConfig } from '../../types/scene';
+import {
+  DEFAULT_SCENE_CONFIG,
+  type ColorPalette,
+  type LandmarkType,
+  type SceneConfig,
+} from '../../types/scene';
 import { createNoise1D, createRng, fbm1D, hashSeed, randomRange } from '../prng';
+
+/**
+ * Resolves the set of active wilderness landmarks from SceneConfig,
+ * preserving backward compatibility for callers that only override `config.landmark`.
+ */
+function resolveActiveLandmarks(config: SceneConfig): Set<LandmarkType> {
+  if (Array.isArray(config.landmarks)) {
+    const isDefaultLandmarks =
+      config.landmarks.length === DEFAULT_SCENE_CONFIG.landmarks.length &&
+      config.landmarks.every((lm, idx) => lm === DEFAULT_SCENE_CONFIG.landmarks[idx]);
+
+    if (isDefaultLandmarks && config.landmark !== DEFAULT_SCENE_CONFIG.landmark) {
+      return config.landmark && config.landmark !== 'none'
+        ? new Set<LandmarkType>([config.landmark])
+        : new Set<LandmarkType>();
+    }
+
+    return new Set<LandmarkType>(config.landmarks.filter((lm) => lm !== 'none'));
+  }
+
+  return config.landmark && config.landmark !== 'none'
+    ? new Set<LandmarkType>([config.landmark])
+    : new Set<LandmarkType>();
+}
 
 interface RidgeLayer {
   points: Array<{ x: number; y: number }>;
@@ -579,6 +608,279 @@ function buildHikerSvg(
   `;
 }
 
+interface ObservatoryResult {
+  svg: string;
+  beamDef: string;
+  topY: number;
+}
+
+/**
+ * Sleek architectural domed alpine mountain observatory perched on a high distant ridge,
+ * with cylindrical base, open dome shutter slit, telescope barrel, warm control-room window,
+ * and an atmospheric diagonal starlight guide-star beam at twilight/night.
+ */
+function buildObservatorySvg(
+  x: number,
+  groundY: number,
+  unit: number,
+  height: number,
+  silhouetteColor: string,
+  accentLight: string,
+  nightFactor: number,
+  aimRight: boolean,
+): ObservatoryResult {
+  const s = unit * 0.78;
+  const dir = aimRight ? 1 : -1;
+
+  // Deeply seated foundation base extending into ridge.sampleY(x) + 14 * unit
+  const seatBottomY = groundY + 14 * unit;
+  const drumW = 50 * s;
+  const drumHalfW = drumW * 0.5;
+  const drumTopY = groundY - 22 * s;
+  const domeR = 23.5 * s;
+  const domeCenterY = drumTopY + 1.5 * s;
+
+  // Side control-room annex wing
+  const annexDir = -dir;
+  const annexStartX = x + annexDir * (drumHalfW - 3 * s);
+  const annexEndX = annexStartX + annexDir * 24 * s;
+  const annexMinX = Math.min(annexStartX, annexEndX);
+  const annexW = Math.abs(annexEndX - annexStartX);
+  const annexTopY = groundY - 12 * s;
+
+  // Telescope barrel peeking diagonally from the dome shutter slit
+  const slitAngle = -Math.PI * 0.32; // ~58 deg above horizontal
+  const cosA = Math.cos(slitAngle) * dir;
+  const sinA = Math.sin(slitAngle);
+  const barrelBaseX = x + cosA * (domeR * 0.58);
+  const barrelBaseY = domeCenterY + sinA * (domeR * 0.58);
+  const barrelLen = 18 * s;
+  const tipX = barrelBaseX + cosA * barrelLen;
+  const tipY = barrelBaseY + sinA * barrelLen;
+
+  // Subtle warm control-room window panes
+  const winGlowOp = nightFactor > 0.12 ? Math.min(0.95, 0.55 + nightFactor * 0.4) : 0.42;
+  const winY = annexTopY + 4.2 * s;
+  const winH = 3.2 * s;
+  const winStartX = annexMinX + 4 * s;
+  const winPaneW = 4.6 * s;
+
+  // Subtle starlight observatory laser beam at twilight / night
+  let beamDef = '';
+  let beamSvg = '';
+  if (nightFactor > 0.25) {
+    const beamStrength = Math.min(1, (nightFactor - 0.25) / 0.55);
+    const beamDist = Math.max(height * 0.48, tipY - height * 0.02);
+    const endX = tipX + cosA * beamDist;
+    const endY = tipY + sinA * beamDist;
+    // Perpendicular vector for subtle beam fan spread
+    const perpX = -sinA;
+    const perpY = cosA;
+    const nearHalfW = 1.3 * s;
+    const farHalfW = 13.5 * s;
+
+    beamDef = `
+    <linearGradient id="rc-obs-beam" gradientUnits="userSpaceOnUse" x1="${fmt(tipX)}" y1="${fmt(tipY)}" x2="${fmt(endX)}" y2="${fmt(endY)}">
+      <stop offset="0%" stop-color="${accentLight}" stop-opacity="${fmt(0.42 * beamStrength)}" />
+      <stop offset="28%" stop-color="#bae6fd" stop-opacity="${fmt(0.2 * beamStrength)}" />
+      <stop offset="72%" stop-color="#e0f2fe" stop-opacity="${fmt(0.06 * beamStrength)}" />
+      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0" />
+    </linearGradient>`;
+
+    const fanPoints = [
+      `${fmt(tipX - perpX * nearHalfW)},${fmt(tipY - perpY * nearHalfW)}`,
+      `${fmt(tipX + perpX * nearHalfW)},${fmt(tipY + perpY * nearHalfW)}`,
+      `${fmt(endX + perpX * farHalfW)},${fmt(endY + perpY * farHalfW)}`,
+      `${fmt(endX - perpX * farHalfW)},${fmt(endY - perpY * farHalfW)}`,
+    ].join(' ');
+
+    beamSvg = `
+      <!-- Atmospheric twilight/night starlight observatory guide beam -->
+      <polygon points="${fanPoints}" fill="url(#rc-obs-beam)" />
+      <line x1="${fmt(tipX)}" y1="${fmt(tipY)}" x2="${fmt(endX)}" y2="${fmt(endY)}" stroke="url(#rc-obs-beam)" stroke-width="${fmt(1.6 * s)}" stroke-linecap="round" opacity="${fmt(0.85 * beamStrength)}" />
+    `;
+  }
+
+  // Open dome shutter slit path on the aimed side of the hemisphere
+  const slitRimX = x + dir * 7 * s;
+  const slitRimY = domeCenterY - domeR + 1.5 * s;
+  const slitBotX = x + dir * (domeR * 0.78);
+  const slitBotY = domeCenterY - domeR * 0.34;
+
+  // Slender radio/weather mast on the annex roof
+  const mastX = annexMinX + (annexDir > 0 ? annexW - 4.5 * s : 4.5 * s);
+  const mastTopY = annexTopY - 15 * s;
+
+  const svg = `
+    <g class="rc-landmark-observatory">
+      ${beamSvg}
+
+      <!-- Foundation skirt seated deeply into the alpine ridge -->
+      <polygon points="${fmt(x - drumHalfW - 14 * s)},${fmt(seatBottomY)} ${fmt(x - drumHalfW - 4 * s)},${fmt(groundY - 4 * s)} ${fmt(x + drumHalfW + 4 * s)},${fmt(groundY - 4 * s)} ${fmt(x + drumHalfW + 14 * s)},${fmt(seatBottomY)}" fill="${silhouetteColor}" />
+
+      <!-- Control-room side annex -->
+      <rect x="${fmt(annexMinX)}" y="${fmt(annexTopY)}" width="${fmt(annexW)}" height="${fmt(seatBottomY - annexTopY)}" fill="${silhouetteColor}" />
+      <!-- Slender weather / telemetry mast -->
+      <line x1="${fmt(mastX)}" y1="${fmt(annexTopY)}" x2="${fmt(mastX)}" y2="${fmt(mastTopY)}" stroke="${silhouetteColor}" stroke-width="${fmt(1.3 * s)}" stroke-linecap="round" />
+      <line x1="${fmt(mastX - 3.2 * s)}" y1="${fmt(mastTopY + 4 * s)}" x2="${fmt(mastX + 3.2 * s)}" y2="${fmt(mastTopY + 4 * s)}" stroke="${silhouetteColor}" stroke-width="${fmt(0.95 * s)}" />
+
+      <!-- Main cylindrical observatory drum -->
+      <rect x="${fmt(x - drumHalfW)}" y="${fmt(drumTopY)}" width="${fmt(drumW)}" height="${fmt(seatBottomY - drumTopY)}" fill="${silhouetteColor}" />
+      <!-- Upper rotational collar ring -->
+      <rect x="${fmt(x - drumHalfW - 2.2 * s)}" y="${fmt(drumTopY - 2.2 * s)}" width="${fmt(drumW + 4.4 * s)}" height="${fmt(3.4 * s)}" rx="${fmt(1 * s)}" fill="${silhouetteColor}" />
+
+      <!-- Hemispherical dome silhouette -->
+      <path d="M ${fmt(x - domeR)} ${fmt(domeCenterY)} A ${fmt(domeR)} ${fmt(domeR)} 0 0 1 ${fmt(x + domeR)} ${fmt(domeCenterY)} Z" fill="${silhouetteColor}" />
+
+      <!-- Open dome shutter arch rib & peeking telescope barrel -->
+      <path d="M ${fmt(slitRimX)} ${fmt(slitRimY)} Q ${fmt(x + dir * (domeR * 0.56))} ${fmt(domeCenterY - domeR * 0.84)} ${fmt(slitBotX)} ${fmt(slitBotY)}" fill="none" stroke="${accentLight}" stroke-width="${fmt(1.3 * s)}" opacity="${fmt(0.28 + nightFactor * 0.24)}" stroke-linecap="round" />
+      <line x1="${fmt(barrelBaseX)}" y1="${fmt(barrelBaseY)}" x2="${fmt(tipX)}" y2="${fmt(tipY)}" stroke="${silhouetteColor}" stroke-width="${fmt(4.4 * s)}" stroke-linecap="butt" />
+      <circle cx="${fmt(tipX)}" cy="${fmt(tipY)}" r="${fmt(1.8 * s)}" fill="${accentLight}" opacity="${fmt(0.25 + nightFactor * 0.45)}" />
+
+      <!-- Warm control-room windows -->
+      ${
+        nightFactor > 0.15
+          ? `<circle cx="${fmt(winStartX + winPaneW * 1.15)}" cy="${fmt(winY + winH * 0.5)}" r="${fmt(16 * s)}" fill="url(#rc-lamp-glow)" opacity="${fmt(Math.min(0.6, nightFactor * 0.55))}" />`
+          : ''
+      }
+      <rect x="${fmt(winStartX)}" y="${fmt(winY)}" width="${fmt(winPaneW)}" height="${fmt(winH)}" rx="${fmt(0.5 * s)}" fill="${accentLight}" opacity="${fmt(winGlowOp)}" />
+      <rect x="${fmt(winStartX + winPaneW + 2.4 * s)}" y="${fmt(winY)}" width="${fmt(winPaneW)}" height="${fmt(winH)}" rx="${fmt(0.5 * s)}" fill="${accentLight}" opacity="${fmt(winGlowOp)}" />
+      <rect x="${fmt(x - 3.5 * s)}" y="${fmt(drumTopY + 7 * s)}" width="${fmt(7 * s)}" height="${fmt(2.4 * s)}" rx="${fmt(0.5 * s)}" fill="${accentLight}" opacity="${fmt(winGlowOp * 0.72)}" />
+    </g>
+  `;
+
+  return {
+    svg,
+    beamDef,
+    topY: domeCenterY - domeR,
+  };
+}
+
+/**
+ * Foreground expedition camp: silhouetted A-frame tent with warm glowing triangular entrance
+ * pitched on a flat rocky shelf beside a crackling campfire with stone ring, crossed logs,
+ * layered flames, radial firelight glow pool, rising glowing embers, and delicate smoke wisp.
+ */
+function buildCampfireSvg(
+  x: number,
+  groundY: number,
+  unit: number,
+  silhouetteColor: string,
+  accentLight: string,
+  mistColor: string,
+  nightFactor: number,
+  rng: () => number,
+): string {
+  const s = unit * 1.12;
+  const seatY = groundY + 18 * unit;
+
+  // Flat-topped rocky foreground shelf extending deeply into the foreground ridge
+  const shelfPath = [
+    `M ${fmt(x - 84 * s)} ${fmt(seatY + 38 * s)}`,
+    `L ${fmt(x - 68 * s)} ${fmt(groundY + 14 * s)}`,
+    `L ${fmt(x - 52 * s)} ${fmt(groundY + 1 * s)}`,
+    `L ${fmt(x + 48 * s)} ${fmt(groundY + 1 * s)}`,
+    `L ${fmt(x + 64 * s)} ${fmt(groundY + 14 * s)}`,
+    `L ${fmt(x + 82 * s)} ${fmt(seatY + 42 * s)}`,
+    'Z',
+  ].join(' ');
+
+  // A-frame expedition tent pitched on the left half of the shelf
+  const tentX = x - 22 * s;
+  const tentBaseY = groundY + 2 * s;
+  const tentHalfW = 24 * s;
+  const tentH = 31 * s;
+  const tentGlowOp = Math.min(0.96, 0.42 + nightFactor * 0.56);
+
+  // Campfire centered on the right half of the shelf
+  const fireX = x + 24 * s;
+  const fireY = groundY + 1.5 * s;
+  const fireGlowOp = Math.min(0.88, 0.34 + nightFactor * 0.54);
+
+  // Stone fire ring silhouettes
+  const stoneSpecs = [
+    { dx: -11.5, dy: 1.2, rx: 3.4, ry: 2.1 },
+    { dx: -6.2, dy: 2.1, rx: 3.8, ry: 2.2 },
+    { dx: 0, dy: 2.5, rx: 4.1, ry: 2.3 },
+    { dx: 6.4, dy: 2.0, rx: 3.7, ry: 2.2 },
+    { dx: 11.4, dy: 1.1, rx: 3.3, ry: 2.0 },
+  ];
+  const stonesSvg = stoneSpecs
+    .map(
+      (st) =>
+        `<ellipse cx="${fmt(fireX + st.dx * s)}" cy="${fmt(fireY + st.dy * s)}" rx="${fmt(st.rx * s)}" ry="${fmt(st.ry * s)}" fill="${silhouetteColor}" />`,
+    )
+    .join('\n      ');
+
+  // 8 tiny rising luminous glowing embers / sparks drifting upward
+  const emberCount = 8;
+  const embers: string[] = [];
+  for (let e = 0; e < emberCount; e++) {
+    const t = (e + 0.5) / emberCount; // 0..1 height progression
+    const rise = (16 + t * 54 + randomRange(rng, -4, 5)) * s;
+    const drift = Math.sin(t * Math.PI * 2.1 + e) * 10 * s + randomRange(rng, -5, 7) * s;
+    const ex = fireX + drift;
+    const ey = fireY - rise;
+    const er = randomRange(rng, 0.9, 2.0) * s * (1 - t * 0.35);
+    const eColor = e % 3 === 0 ? '#fff4cc' : e % 3 === 1 ? accentLight : '#ff7b29';
+    const eOp = Math.min(0.95, (0.45 + nightFactor * 0.5) * (1 - t * 0.42));
+    embers.push(
+      `<circle cx="${fmt(ex)}" cy="${fmt(ey)}" r="${fmt(er)}" fill="${eColor}" opacity="${fmt(eOp)}" />`,
+    );
+  }
+
+  // Delicate translucent campfire smoke wisp curling upward
+  const smokePath = `M ${fmt(fireX + 1 * s)} ${fmt(fireY - 22 * s)} C ${fmt(fireX - 9 * s)} ${fmt(fireY - 40 * s)}, ${fmt(fireX + 12 * s)} ${fmt(fireY - 58 * s)}, ${fmt(fireX + 4 * s)} ${fmt(fireY - 82 * s)}`;
+  const smokeWisp2 = `M ${fmt(fireX - 2 * s)} ${fmt(fireY - 26 * s)} C ${fmt(fireX + 7 * s)} ${fmt(fireY - 44 * s)}, ${fmt(fireX - 8 * s)} ${fmt(fireY - 62 * s)}, ${fmt(fireX - 1 * s)} ${fmt(fireY - 76 * s)}`;
+
+  return `
+    <g class="rc-landmark-campfire">
+      <!-- Soft radial firelight glow pool illuminating tent & rocky shelf -->
+      <ellipse cx="${fmt(fireX - 4 * s)}" cy="${fmt(fireY - 12 * s)}" rx="${fmt(74 * s)}" ry="${fmt(46 * s)}" fill="url(#rc-fire-glow)" opacity="${fmt(fireGlowOp)}" />
+
+      <!-- Delicate rising campfire smoke wisps -->
+      <path d="${smokePath}" fill="none" stroke="${mistColor}" stroke-width="${fmt(3.0 * s)}" stroke-linecap="round" opacity="0.24" />
+      <path d="${smokeWisp2}" fill="none" stroke="${mistColor}" stroke-width="${fmt(1.8 * s)}" stroke-linecap="round" opacity="0.16" />
+
+      <!-- Flat rocky foreground shelf seated into the ridge -->
+      <path d="${shelfPath}" fill="${silhouetteColor}" />
+
+      <!-- A-frame expedition tent guy lines -->
+      <line x1="${fmt(tentX - tentHalfW)}" y1="${fmt(tentBaseY)}" x2="${fmt(tentX - tentHalfW - 9 * s)}" y2="${fmt(tentBaseY + 1 * s)}" stroke="${silhouetteColor}" stroke-width="${fmt(1.0 * s)}" />
+      <line x1="${fmt(tentX + tentHalfW)}" y1="${fmt(tentBaseY)}" x2="${fmt(tentX + tentHalfW + 7 * s)}" y2="${fmt(tentBaseY + 1 * s)}" stroke="${silhouetteColor}" stroke-width="${fmt(1.0 * s)}" />
+
+      <!-- Silhouetted A-frame expedition tent body -->
+      <polygon points="${fmt(tentX - tentHalfW)},${fmt(tentBaseY)} ${fmt(tentX - 2 * s)},${fmt(tentBaseY - tentH)} ${fmt(tentX + 12 * s)},${fmt(tentBaseY - tentH + 2 * s)} ${fmt(tentX + tentHalfW)},${fmt(tentBaseY)}" fill="${silhouetteColor}" />
+      <!-- Ridge pole tip -->
+      <line x1="${fmt(tentX - 2 * s)}" y1="${fmt(tentBaseY - tentH - 2 * s)}" x2="${fmt(tentX - 2 * s)}" y2="${fmt(tentBaseY)}" stroke="${silhouetteColor}" stroke-width="${fmt(1.4 * s)}" />
+
+      <!-- Warm softly glowing triangular tent entrance -->
+      <ellipse cx="${fmt(tentX - 2 * s)}" cy="${fmt(tentBaseY - 9 * s)}" rx="${fmt(22 * s)}" ry="${fmt(16 * s)}" fill="url(#rc-lamp-glow)" opacity="${fmt(Math.min(0.68, nightFactor * 0.65 + 0.12))}" />
+      <polygon points="${fmt(tentX - 11.5 * s)},${fmt(tentBaseY - 0.5 * s)} ${fmt(tentX - 2 * s)},${fmt(tentBaseY - tentH * 0.72)} ${fmt(tentX + 6.5 * s)},${fmt(tentBaseY - 0.5 * s)}" fill="${accentLight}" opacity="${fmt(tentGlowOp)}" />
+      <!-- Subtle parted tent flap crease -->
+      <line x1="${fmt(tentX - 2 * s)}" y1="${fmt(tentBaseY - tentH * 0.72)}" x2="${fmt(tentX - 3.5 * s)}" y2="${fmt(tentBaseY - 0.5 * s)}" stroke="${silhouetteColor}" stroke-width="${fmt(1.1 * s)}" opacity="0.65" />
+
+      <!-- Crossed firewood logs -->
+      <line x1="${fmt(fireX - 11 * s)}" y1="${fmt(fireY + 1 * s)}" x2="${fmt(fireX + 10 * s)}" y2="${fmt(fireY - 4.5 * s)}" stroke="${silhouetteColor}" stroke-width="${fmt(3.2 * s)}" stroke-linecap="round" />
+      <line x1="${fmt(fireX + 11 * s)}" y1="${fmt(fireY + 1 * s)}" x2="${fmt(fireX - 9.5 * s)}" y2="${fmt(fireY - 5 * s)}" stroke="${silhouetteColor}" stroke-width="${fmt(3.2 * s)}" stroke-linecap="round" />
+
+      <!-- Layered warm glowing campfire flame tongues -->
+      <!-- Outer flame (#ff7b29) -->
+      <path d="M ${fmt(fireX - 8.5 * s)} ${fmt(fireY - 1 * s)} Q ${fmt(fireX - 11 * s)} ${fmt(fireY - 13 * s)} ${fmt(fireX - 3 * s)} ${fmt(fireY - 19 * s)} Q ${fmt(fireX - 1 * s)} ${fmt(fireY - 27 * s)} ${fmt(fireX + 2.5 * s)} ${fmt(fireY - 29 * s)} Q ${fmt(fireX + 5.5 * s)} ${fmt(fireY - 21 * s)} ${fmt(fireX + 9.5 * s)} ${fmt(fireY - 14 * s)} Q ${fmt(fireX + 10.5 * s)} ${fmt(fireY - 5 * s)} ${fmt(fireX + 7.5 * s)} ${fmt(fireY - 1 * s)} Z" fill="#ff7b29" opacity="0.92" />
+      <!-- Mid flame (palette.accentLight) -->
+      <path d="M ${fmt(fireX - 5.5 * s)} ${fmt(fireY - 1 * s)} Q ${fmt(fireX - 6.5 * s)} ${fmt(fireY - 10 * s)} ${fmt(fireX - 1 * s)} ${fmt(fireY - 16 * s)} Q ${fmt(fireX + 1 * s)} ${fmt(fireY - 21 * s)} ${fmt(fireX + 3 * s)} ${fmt(fireY - 15 * s)} Q ${fmt(fireX + 6.5 * s)} ${fmt(fireY - 9 * s)} ${fmt(fireX + 5 * s)} ${fmt(fireY - 1 * s)} Z" fill="${accentLight}" opacity="0.96" />
+      <!-- Inner incandescent core (#fff4cc) -->
+      <path d="M ${fmt(fireX - 2.8 * s)} ${fmt(fireY - 1.2 * s)} Q ${fmt(fireX - 2.2 * s)} ${fmt(fireY - 8.5 * s)} ${fmt(fireX + 0.5 * s)} ${fmt(fireY - 12.5 * s)} Q ${fmt(fireX + 3.2 * s)} ${fmt(fireY - 8 * s)} ${fmt(fireX + 2.6 * s)} ${fmt(fireY - 1.2 * s)} Z" fill="#fff4cc" opacity="0.98" />
+
+      <!-- Stone fire ring -->
+      ${stonesSvg}
+
+      <!-- Rising luminous glowing embers / sparks -->
+      ${embers.join('\n      ')}
+    </g>
+  `;
+}
+
 /**
  * Delicate winding S-curve alpine river emerging from the lowest valley saddle
  * of the mid-valley ridge, safely away from the lookout, and naturally occluded
@@ -1056,23 +1358,54 @@ export function renderWildernessSvg(
     });
   }
 
-  // Choose prominent ridge crest for watchtower / cabin on the 2nd-closest ridge
+  const activeLandmarks = resolveActiveLandmarks(config);
+  const hasWatchtower = activeLandmarks.has('watchtower');
+  const hasCabin = activeLandmarks.has('cabin');
+  const hasHiker = activeLandmarks.has('hiker');
+  const hasCampfire = activeLandmarks.has('campfire');
+  const hasObservatory = activeLandmarks.has('observatory');
+
+  // Helper to find the highest crest (lowest y) in a normalized horizontal band
+  const findPeakInRange = (
+    layer: RidgeLayer,
+    minFrac: number,
+    maxFrac: number,
+  ): { x: number; y: number } => {
+    const startIdx = Math.max(0, Math.floor(samples * minFrac));
+    const endIdx = Math.min(samples, Math.floor(samples * maxFrac));
+    let peak = layer.points[Math.floor((startIdx + endIdx) * 0.5)];
+    for (let idx = startIdx; idx <= endIdx; idx++) {
+      if (layer.points[idx].y < peak.y) {
+        peak = layer.points[idx];
+      }
+    }
+    return peak;
+  };
+
+  // High distant alpine ridge (layer 1) for the Observatory
+  const observatoryLayerIndex = Math.min(1, ridgeCount - 1);
+  const observatoryLayer = layers[observatoryLayerIndex];
+  // Place around 0.18..0.30, or shift slightly toward 0.38..0.48 if the celestial body sits directly over 0.24
+  const obsOnLeft = Math.abs(celestialX - width * 0.24) >= width * 0.13;
+  const observatoryPoint = obsOnLeft
+    ? findPeakInRange(observatoryLayer, 0.18, 0.3)
+    : findPeakInRange(observatoryLayer, 0.38, 0.48);
+
+  // Prominent ridge crest for watchtower on the 2nd-closest ridge (right-mid)
   const landmarkLayerIndex = Math.max(0, ridgeCount - 2);
   const landmarkLayer = layers[landmarkLayerIndex];
-  const landmarkRegionStart = Math.floor(samples * 0.6);
-  const landmarkRegionEnd = Math.floor(samples * 0.8);
-  let bestPoint = landmarkLayer.points[Math.floor(samples * 0.7)];
-  for (let idx = landmarkRegionStart; idx <= landmarkRegionEnd; idx++) {
-    if (landmarkLayer.points[idx].y < bestPoint.y) {
-      bestPoint = landmarkLayer.points[idx];
-    }
-  }
+  const bestPoint = findPeakInRange(landmarkLayer, 0.6, 0.8);
 
-  // Choose rocky outcrop crest on the closest ridge for the hiker
+  // Cabin shares the 2nd-closest ridge; if Watchtower is also active, place Cabin on the opposite valley flank
+  const cabinPoint = hasWatchtower ? findPeakInRange(landmarkLayer, 0.22, 0.34) : bestPoint;
+
+  // Closest foreground ridge placements: Hiker (right) and Campfire (left, opposite hiker)
   const fgLayerIndex = ridgeCount - 1;
   const fgLayer = layers[fgLayerIndex];
   const hikerX = width * 0.74;
   const hikerY = fgLayer.sampleY(hikerX) - 6 * unit;
+  const campfireX = width * 0.26;
+  const campfireY = fgLayer.sampleY(campfireX) - 4 * unit;
 
   const effectiveMist = Math.min(
     1,
@@ -1082,6 +1415,7 @@ export function renderWildernessSvg(
 
   const riverLayerIndex = Math.max(1, ridgeCount - 3);
   const ridgeSvgParts: string[] = [];
+  let observatoryBeamDef = '';
   let birdFocusX = bestPoint.x;
   let birdFocusY = bestPoint.y - 170 * unit;
 
@@ -1104,9 +1438,31 @@ export function renderWildernessSvg(
       );
     }
 
-    // Landmark on 2nd-closest ridge (watchtower or cabin) + optional power lines
+    // Distant alpine Observatory on layer 1
+    if (i === observatoryLayerIndex && hasObservatory) {
+      const obs = buildObservatorySvg(
+        observatoryPoint.x,
+        observatoryPoint.y + 4 * unit,
+        unit,
+        height,
+        layer.color,
+        palette.accentLight,
+        nightFactor,
+        observatoryPoint.x < width * 0.5,
+      );
+      observatoryBeamDef = obs.beamDef;
+      if (!hasWatchtower) {
+        birdFocusX = observatoryPoint.x;
+        birdFocusY = obs.topY + 20 * unit;
+      }
+      ridgeSvgParts.push(obs.svg);
+    }
+
+    // Landmarks on 2nd-closest ridge (Watchtower and/or Cabin) + optional power lines
     if (i === landmarkLayerIndex) {
-      if (config.landmark === 'watchtower') {
+      let powerLinesRendered = false;
+
+      if (hasWatchtower) {
         const wt = buildWatchtowerSvg(
           bestPoint.x,
           bestPoint.y + 4 * unit,
@@ -1122,13 +1478,16 @@ export function renderWildernessSvg(
           ridgeSvgParts.push(
             buildPowerLinesSvg(wt.attachLeft, -1, layer, width, unit, layer.color),
           );
+          powerLinesRendered = true;
         }
         ridgeSvgParts.push(wt.svg);
-      } else if (config.landmark === 'cabin') {
-        if (config.showPowerLines) {
+      }
+
+      if (hasCabin) {
+        if (config.showPowerLines && !powerLinesRendered) {
           ridgeSvgParts.push(
             buildPowerLinesSvg(
-              { x: bestPoint.x - 9.5 * unit, y: bestPoint.y - 14 * unit },
+              { x: cabinPoint.x - 9.5 * unit, y: cabinPoint.y - 14 * unit },
               -1,
               layer,
               width,
@@ -1137,11 +1496,12 @@ export function renderWildernessSvg(
               false,
             ),
           );
+          powerLinesRendered = true;
         }
         ridgeSvgParts.push(
           buildCabinSvg(
-            bestPoint.x,
-            bestPoint.y + 4 * unit,
+            cabinPoint.x,
+            cabinPoint.y + 4 * unit,
             unit,
             layer.color,
             palette.accentLight,
@@ -1149,7 +1509,9 @@ export function renderWildernessSvg(
             nightFactor,
           ),
         );
-      } else if (config.showPowerLines) {
+      }
+
+      if (config.showPowerLines && !powerLinesRendered) {
         ridgeSvgParts.push(
           buildPowerLinesSvg(
             { x: bestPoint.x, y: bestPoint.y },
@@ -1185,22 +1547,31 @@ export function renderWildernessSvg(
         const jitterX = x + randomRange(treeRng, -spacing * 0.44, spacing * 0.44);
         const clampedX = Math.max(0, Math.min(width, jitterX));
 
-        // Keep a clean scenic clearing right around the watchtower or cabin
+        // Keep clean scenic clearings around every active landmark on this ridge
         if (
-          i === landmarkLayerIndex &&
-          (config.landmark === 'watchtower' || config.landmark === 'cabin') &&
-          Math.abs(clampedX - bestPoint.x) < 42 * unit
+          i === observatoryLayerIndex &&
+          hasObservatory &&
+          Math.abs(clampedX - observatoryPoint.x) < 46 * unit
         ) {
           continue;
         }
 
-        // Keep a scenic clearing right around the foreground hiker
-        if (
-          i === fgLayerIndex &&
-          config.landmark === 'hiker' &&
-          Math.abs(clampedX - hikerX) < 58 * unit
-        ) {
-          continue;
+        if (i === landmarkLayerIndex) {
+          if (hasWatchtower && Math.abs(clampedX - bestPoint.x) < 44 * unit) {
+            continue;
+          }
+          if (hasCabin && Math.abs(clampedX - cabinPoint.x) < 42 * unit) {
+            continue;
+          }
+        }
+
+        if (i === fgLayerIndex) {
+          if (hasHiker && Math.abs(clampedX - hikerX) < 58 * unit) {
+            continue;
+          }
+          if (hasCampfire && Math.abs(clampedX - campfireX) < 76 * unit) {
+            continue;
+          }
         }
 
         const groveMask = treeNoise(clampedX / (130 * unit));
@@ -1265,9 +1636,26 @@ export function renderWildernessSvg(
       }
     }
 
-    // Foreground lookout hiker standing on rocky cliff outcrop
-    if (i === fgLayerIndex && config.landmark === 'hiker') {
-      ridgeSvgParts.push(buildHikerSvg(hikerX, hikerY, unit, layer.color, true));
+    // Foreground landmarks: Campfire expedition tent (left) & Lookout hiker (right)
+    if (i === fgLayerIndex) {
+      if (hasCampfire) {
+        const campRng = createRng(baseSeed + 7127);
+        ridgeSvgParts.push(
+          buildCampfireSvg(
+            campfireX,
+            campfireY,
+            unit,
+            layer.color,
+            palette.accentLight,
+            palette.mistColor,
+            nightFactor,
+            campRng,
+          ),
+        );
+      }
+      if (hasHiker) {
+        ridgeSvgParts.push(buildHikerSvg(hikerX, hikerY, unit, layer.color, true));
+      }
     }
   }
 
@@ -1313,6 +1701,14 @@ export function renderWildernessSvg(
       <stop offset="42%" stop-color="${palette.accentLight}" stop-opacity="0.34" />
       <stop offset="100%" stop-color="${palette.accentLight}" stop-opacity="0" />
     </radialGradient>
+
+    <radialGradient id="rc-fire-glow" cx="50%" cy="55%" r="50%">
+      <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.88" />
+      <stop offset="32%" stop-color="#ff7b29" stop-opacity="0.46" />
+      <stop offset="70%" stop-color="${palette.accentLight}" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#ff7b29" stop-opacity="0" />
+    </radialGradient>
+    ${observatoryBeamDef}
 
     <linearGradient id="rc-mist-grad" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="${palette.mistColor}" stop-opacity="0" />

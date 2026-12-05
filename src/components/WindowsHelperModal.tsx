@@ -22,7 +22,12 @@ import {
   setDesktopAutostart,
   type DesktopInfo,
 } from '../services/desktop';
-import type { LiveWeatherData, SceneConfig } from '../types/scene';
+import type {
+  LiveWeatherData,
+  MonitorFitMode,
+  MultiMonitorLayout,
+  SceneConfig,
+} from '../types/scene';
 import { DEFAULT_SCENE_CONFIG } from '../types/scene';
 import { downloadTextFile } from '../utils/export';
 
@@ -30,6 +35,7 @@ export interface DesktopRefreshPatch {
   autoRefreshEnabled?: boolean;
   autoRefreshMinutes?: number;
   weatherCity?: string;
+  monitorFitMode?: MonitorFitMode;
 }
 
 interface WindowsHelperModalProps {
@@ -46,6 +52,9 @@ interface WindowsHelperModalProps {
   autoRefreshMinutes?: number;
   weatherCity?: string;
   onUpdateDesktopSettings?: (patch: DesktopRefreshPatch) => void;
+  monitorLayout?: MultiMonitorLayout | null;
+  monitorFitMode?: MonitorFitMode;
+  onChangeMonitorFitMode?: (mode: MonitorFitMode) => void;
 }
 
 const REFRESH_INTERVAL_OPTIONS = [15, 20, 30, 60] as const;
@@ -64,6 +73,9 @@ export function WindowsHelperModal({
   autoRefreshMinutes = 20,
   weatherCity = '',
   onUpdateDesktopSettings,
+  monitorLayout = null,
+  monitorFitMode = 'fill',
+  onChangeMonitorFitMode,
 }: WindowsHelperModalProps) {
   const isDesktop = isDesktopApp();
 
@@ -109,6 +121,14 @@ export function WindowsHelperModal({
   if (!isOpen) return null;
 
   const activeConfig = config ?? DEFAULT_SCENE_CONFIG;
+
+  const handleSelectMonitorFitMode = (mode: MonitorFitMode) => {
+    if (onChangeMonitorFitMode) {
+      onChangeMonitorFitMode(mode);
+    } else {
+      onUpdateDesktopSettings?.({ monitorFitMode: mode });
+    }
+  };
 
   const handleToggleAutostart = async () => {
     if (!desktopInfo || autostartBusy) return;
@@ -221,6 +241,90 @@ export function WindowsHelperModal({
               </div>
             </div>
 
+            {/* Multi-Monitor Setup */}
+            <div className="acrylic-surface space-y-3.5 rounded-2xl p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Monitor className="h-4 w-4 shrink-0 text-amber-400" />
+                  <div className="text-sm font-semibold text-white">Multi-Monitor Setup</div>
+                </div>
+                {monitorLayout && monitorLayout.monitors.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="rounded-lg bg-white/10 px-2 py-0.5 font-medium text-zinc-200">
+                      {monitorLayout.monitors.length}{' '}
+                      {monitorLayout.monitors.length === 1 ? 'Monitor' : 'Monitors'}
+                    </span>
+                    <span className="rounded-lg bg-amber-500/15 px-2 py-0.5 font-mono text-amber-200">
+                      {monitorLayout.totalWidth}×{monitorLayout.totalHeight}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs text-zinc-400">Single display</span>
+                )}
+              </div>
+
+              {monitorLayout && monitorLayout.monitors.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {monitorLayout.monitors.map((mon, idx) => (
+                    <span
+                      key={`${mon.name}-${idx}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1 font-mono text-xs text-zinc-200"
+                    >
+                      <span className="font-sans font-medium text-zinc-300">Monitor {idx + 1}</span>
+                      <span className="text-zinc-500">·</span>
+                      <span>
+                        {mon.width}×{mon.height}
+                      </span>
+                      {mon.isPrimary && (
+                        <span className="font-sans text-[11px] font-semibold text-amber-300">
+                          (Primary)
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectMonitorFitMode('fill')}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    monitorFitMode === 'fill'
+                      ? 'border-amber-400/60 bg-amber-500/18 text-white'
+                      : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                    <span>Fill Each Monitor</span>
+                    {monitorFitMode === 'fill' && <Check className="h-3.5 w-3.5 text-amber-300" />}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-300/80">
+                    Crisp fit on every screen.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectMonitorFitMode('span')}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    monitorFitMode === 'span'
+                      ? 'border-amber-400/60 bg-amber-500/18 text-white'
+                      : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                    <span>Span Across All Monitors</span>
+                    {monitorFitMode === 'span' && <Check className="h-3.5 w-3.5 text-amber-300" />}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-300/80">
+                    Renders one continuous panoramic scene across all displays using Windows Span
+                    mode.
+                  </p>
+                </button>
+              </div>
+            </div>
+
             {/* Background Live Auto-Refresh */}
             <div className="acrylic-surface space-y-4 rounded-2xl p-4">
               <div className="flex items-center justify-between gap-3">
@@ -310,8 +414,8 @@ export function WindowsHelperModal({
                       Launch at Windows Startup
                     </div>
                     <p className="text-xs text-zinc-300/80">
-                      Restores your saved seed, palette, style &amp; city automatically when you
-                      sign in to Windows.
+                      Starts minimized quietly in the Windows System Tray when you sign in — no
+                      popup window.
                     </p>
                   </div>
                 </div>
@@ -356,9 +460,9 @@ export function WindowsHelperModal({
   }
 
   // Web / GitHub Pages mode: Direct Windows App download + Option A headless CLI
-  const latestReleaseUrl = 'https://github.com/neunreg/atmos-procedual-wallpaper/releases/latest';
+  const latestReleaseUrl = 'https://github.com/neunreg/Atmos.Wallpaper/releases/latest';
   const quickInstallCommand =
-    '$r = Invoke-RestMethod "https://api.github.com/repos/neunreg/atmos-procedual-wallpaper/releases/latest"; $a = $r.assets | Where-Object { $_.name -like "*-setup.exe" } | Select-Object -First 1; $out = "$env:TEMP\\$($a.name)"; Invoke-WebRequest $a.browser_download_url -OutFile $out; Start-Process $out';
+    '$r = Invoke-RestMethod "https://api.github.com/repos/neunreg/Atmos.Wallpaper/releases/latest"; $a = $r.assets | Where-Object { $_.name -like "*-setup.exe" } | Select-Object -First 1; $out = "$env:TEMP\\$($a.name)"; Invoke-WebRequest $a.browser_download_url -OutFile $out; Start-Process $out';
   const configTargetPath = '%LOCALAPPDATA%\\AtmosWallpaper\\config.json';
   const testCommand = 'npm run sync -- --force';
   const installCommand =

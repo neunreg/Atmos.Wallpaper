@@ -4,7 +4,7 @@ import { getTimeOfDayPalette, resolvePalette } from './palettes';
 import { createRng, hashSeed } from './prng';
 import { mapWmoCodeToWeather } from '../services/weather';
 import { DEFAULT_SCENE_CONFIG, WALLPAPER_STYLES } from '../types/scene';
-import { decodeSceneFromQuery, encodeSceneToQuery } from '../utils/export';
+import { decodeSceneFromQuery, encodeSceneToQuery, mergeWithDefaultConfig } from '../utils/export';
 
 describe('Atmos Wallpaper Procedural Engine', () => {
   it('produces deterministic random sequences for the same seed', () => {
@@ -218,6 +218,7 @@ describe('Atmos Wallpaper Procedural Engine', () => {
       seed: 'wyoming-peak-42',
       weather: 'mist',
       landmark: 'hiker',
+      landmarks: ['hiker'],
       showRiver: true,
       showBoat: false,
       hueShift: 35,
@@ -227,9 +228,58 @@ describe('Atmos Wallpaper Procedural Engine', () => {
     expect(decoded.seed).toBe('wyoming-peak-42');
     expect(decoded.weather).toBe('mist');
     expect(decoded.landmark).toBe('hiker');
+    expect(decoded.landmarks).toEqual(['hiker']);
     expect(decoded.showRiver).toBe(true);
     expect(decoded.showBoat).toBe(false);
     expect(decoded.hueShift).toBe(35);
+  });
+
+  it('renders all 5 combinable wilderness landmarks together cleanly without invalid values', () => {
+    const combinedScene = generateWallpaperSvg({
+      ...DEFAULT_SCENE_CONFIG,
+      style: 'wilderness',
+      landmark: 'watchtower',
+      landmarks: ['watchtower', 'cabin', 'hiker', 'campfire', 'observatory'],
+    });
+
+    expect(combinedScene.svg).toContain('rc-landmark-watchtower');
+    expect(combinedScene.svg).toContain('rc-landmark-cabin');
+    expect(combinedScene.svg).toContain('rc-landmark-hiker');
+    expect(combinedScene.svg).toContain('rc-landmark-campfire');
+    expect(combinedScene.svg).toContain('rc-landmark-observatory');
+    expect(combinedScene.svg).not.toContain('NaN');
+    expect(combinedScene.svg).not.toContain('Infinity');
+    expect(combinedScene.svg).not.toContain('undefined');
+  });
+
+  it('round-trips combinable landmarks through URL queries and normalizes legacy configs', () => {
+    const multiQuery = encodeSceneToQuery({
+      ...DEFAULT_SCENE_CONFIG,
+      landmark: 'watchtower',
+      landmarks: ['watchtower', 'campfire', 'observatory'],
+    });
+    const multiDecoded = decodeSceneFromQuery(`?${multiQuery}`);
+    expect(multiDecoded.landmarks).toEqual(['watchtower', 'campfire', 'observatory']);
+    expect(multiDecoded.landmark).toBe('watchtower');
+
+    const emptyQuery = encodeSceneToQuery({
+      ...DEFAULT_SCENE_CONFIG,
+      landmark: 'none',
+      landmarks: [],
+    });
+    const emptyDecoded = decodeSceneFromQuery(`?${emptyQuery}`);
+    expect(emptyDecoded.landmarks).toEqual([]);
+    expect(emptyDecoded.landmark).toBe('none');
+
+    const legacyDecoded = decodeSceneFromQuery('?landmark=observatory');
+    expect(legacyDecoded.landmark).toBe('observatory');
+    expect(legacyDecoded.landmarks).toEqual(['observatory']);
+
+    const mergedLegacy = mergeWithDefaultConfig({ landmark: 'campfire' });
+    expect(mergedLegacy.landmarks).toEqual(['campfire']);
+
+    const mergedLegacyNone = mergeWithDefaultConfig({ landmark: 'none' });
+    expect(mergedLegacyNone.landmarks).toEqual([]);
   });
 
   it('returns an empty partial config for an empty query string without zeroing numeric defaults', () => {

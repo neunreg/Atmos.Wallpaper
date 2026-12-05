@@ -19,9 +19,20 @@ import { WindowsHelperModal, type DesktopRefreshPatch } from './components/Windo
 import { generateWallpaperSvg } from './engine/generator';
 import { formatTimeOfDay, getTimePhaseLabel } from './engine/palettes';
 import { generateRandomSeed } from './engine/prng';
-import { applyWallpaperDesktop, isDesktopApp, onTrayApplyNow } from './services/desktop';
+import {
+  applyWallpaperDesktop,
+  getMonitors,
+  isDesktopApp,
+  onTrayApplyNow,
+} from './services/desktop';
 import { fetchWeatherByCity, fetchWeatherByCoords, getBrowserCoords } from './services/weather';
-import type { LiveWeatherData, SavedScene, SceneConfig } from './types/scene';
+import type {
+  LiveWeatherData,
+  MonitorFitMode,
+  MultiMonitorLayout,
+  SavedScene,
+  SceneConfig,
+} from './types/scene';
 import {
   decodeSceneFromQuery,
   downloadPng,
@@ -41,12 +52,14 @@ interface DesktopRefreshSettings {
   autoRefreshEnabled: boolean;
   autoRefreshMinutes: number;
   weatherCity: string;
+  monitorFitMode: MonitorFitMode;
 }
 
 const DEFAULT_DESKTOP_SETTINGS: DesktopRefreshSettings = {
   autoRefreshEnabled: false,
   autoRefreshMinutes: 20,
   weatherCity: '',
+  monitorFitMode: 'fill',
 };
 
 function getCurrentLocalHour(): number {
@@ -98,6 +111,10 @@ function loadDesktopSettings(): DesktopRefreshSettings {
         typeof parsed.weatherCity === 'string'
           ? parsed.weatherCity
           : DEFAULT_DESKTOP_SETTINGS.weatherCity,
+      monitorFitMode:
+        parsed.monitorFitMode === 'span' || parsed.monitorFitMode === 'fill'
+          ? parsed.monitorFitMode
+          : DEFAULT_DESKTOP_SETTINGS.monitorFitMode,
     };
   } catch {
     return DEFAULT_DESKTOP_SETTINGS;
@@ -130,12 +147,33 @@ export function App() {
   const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [monitorLayout, setMonitorLayout] = useState<MultiMonitorLayout | null>(null);
 
   const configRef = useRef(config);
   configRef.current = config;
 
   const desktopSettingsRef = useRef(desktopSettings);
   desktopSettingsRef.current = desktopSettings;
+
+  const monitorLayoutRef = useRef<MultiMonitorLayout | null>(null);
+  monitorLayoutRef.current = monitorLayout;
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    let cancelled = false;
+    void getMonitors()
+      .then((layout) => {
+        if (!cancelled && layout) {
+          setMonitorLayout(layout);
+        }
+      })
+      .catch(() => {
+        // Ignore monitor detection errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDesktop]);
 
   const appliedTimerRef = useRef<number | null>(null);
 
@@ -211,9 +249,12 @@ export function App() {
     setConfig((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const handleUpdateDesktopSettings = useCallback((patch: DesktopRefreshPatch) => {
-    setDesktopSettings((prev) => ({ ...prev, ...patch }));
-  }, []);
+  const handleUpdateDesktopSettings = useCallback(
+    (patch: DesktopRefreshPatch & { monitorFitMode?: MonitorFitMode }) => {
+      setDesktopSettings((prev) => ({ ...prev, ...patch }));
+    },
+    [],
+  );
 
   const handleRandomize = useCallback(() => {
     setConfig((prev) => ({ ...prev, seed: generateRandomSeed() }));
@@ -224,7 +265,20 @@ export function App() {
     setIsApplying(true);
     setApplyError(null);
     try {
-      await applyWallpaperDesktop(wallpaper.svg, wallpaper.width, wallpaper.height);
+      const fitMode = desktopSettingsRef.current.monitorFitMode;
+      if (
+        fitMode === 'span' &&
+        monitorLayoutRef.current &&
+        monitorLayoutRef.current.monitors.length > 1
+      ) {
+        const rendered = generateWallpaperSvg(configRef.current, {
+          width: monitorLayoutRef.current.totalWidth,
+          height: monitorLayoutRef.current.totalHeight,
+        });
+        await applyWallpaperDesktop(rendered.svg, rendered.width, rendered.height, 'span');
+      } else {
+        await applyWallpaperDesktop(wallpaper.svg, wallpaper.width, wallpaper.height, 'fill');
+      }
       flashApplied();
     } catch (err) {
       setApplyError(err instanceof Error ? err.message : 'Unable to apply wallpaper.');
@@ -259,8 +313,21 @@ export function App() {
       };
       setConfig(nextConfig);
 
-      const rendered = generateWallpaperSvg(nextConfig);
-      await applyWallpaperDesktop(rendered.svg, rendered.width, rendered.height);
+      const fitMode = desktopSettingsRef.current.monitorFitMode;
+      if (
+        fitMode === 'span' &&
+        monitorLayoutRef.current &&
+        monitorLayoutRef.current.monitors.length > 1
+      ) {
+        const rendered = generateWallpaperSvg(nextConfig, {
+          width: monitorLayoutRef.current.totalWidth,
+          height: monitorLayoutRef.current.totalHeight,
+        });
+        await applyWallpaperDesktop(rendered.svg, rendered.width, rendered.height, 'span');
+      } else {
+        const rendered = generateWallpaperSvg(nextConfig);
+        await applyWallpaperDesktop(rendered.svg, rendered.width, rendered.height, 'fill');
+      }
       flashApplied();
     } catch (err) {
       setApplyError(err instanceof Error ? err.message : 'Unable to apply wallpaper.');
@@ -592,6 +659,9 @@ export function App() {
           isApplying={isApplying}
           justApplied={justApplied}
           onApplyDesktop={handleApplyDesktop}
+          monitorLayout={monitorLayout}
+          monitorFitMode={desktopSettings.monitorFitMode}
+          onChangeMonitorFitMode={(mode) => handleUpdateDesktopSettings({ monitorFitMode: mode })}
         />
       )}
 
@@ -610,6 +680,9 @@ export function App() {
         autoRefreshMinutes={desktopSettings.autoRefreshMinutes}
         weatherCity={desktopSettings.weatherCity}
         onUpdateDesktopSettings={handleUpdateDesktopSettings}
+        monitorLayout={monitorLayout}
+        monitorFitMode={desktopSettings.monitorFitMode}
+        onChangeMonitorFitMode={(mode) => handleUpdateDesktopSettings({ monitorFitMode: mode })}
       />
 
       {/* Saved Favorites Drawer */}

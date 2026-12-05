@@ -38,6 +38,8 @@ import type {
   AsciiDensity,
   LandmarkType,
   LiveWeatherData,
+  MonitorFitMode,
+  MultiMonitorLayout,
   PaletteId,
   PixelScale,
   SanctuaryLandmark,
@@ -64,6 +66,9 @@ interface StudioSidebarProps {
   isApplying?: boolean;
   justApplied?: boolean;
   onApplyDesktop?: () => Promise<void>;
+  monitorLayout?: MultiMonitorLayout | null;
+  monitorFitMode?: MonitorFitMode;
+  onChangeMonitorFitMode?: (mode: MonitorFitMode) => void;
 }
 
 type StudioTab = 'styles' | 'atmosphere' | 'palette' | 'export';
@@ -100,6 +105,18 @@ const STYLE_ICONS: Record<WallpaperStyle, typeof Sun> = {
 };
 
 const HUE_PRESETS = [-60, 0, 60, 120] as const;
+
+const WILDERNESS_LANDMARKS: Array<{
+  id: Exclude<LandmarkType, 'none'>;
+  label: string;
+  hint: string;
+}> = [
+  { id: 'watchtower', label: 'Watchtower', hint: '4-bay ridge lookout tower' },
+  { id: 'cabin', label: 'Cabin', hint: 'Warm glowing forest cabin' },
+  { id: 'hiker', label: 'Hiker', hint: 'Lone ridge silhouette' },
+  { id: 'campfire', label: 'Campfire', hint: 'Cinematic foreground camp & tent' },
+  { id: 'observatory', label: 'Observatory', hint: 'Cinematic alpine dome & sky beam' },
+];
 
 function ToggleRow({
   label,
@@ -156,6 +173,9 @@ export function StudioSidebar({
   isApplying = false,
   justApplied = false,
   onApplyDesktop,
+  monitorLayout = null,
+  monitorFitMode = 'fill',
+  onChangeMonitorFitMode,
 }: StudioSidebarProps) {
   const [activeTab, setActiveTab] = useState<StudioTab>('styles');
   const [cityInput, setCityInput] = useState('');
@@ -201,6 +221,23 @@ export function StudioSidebar({
     activeStyle && activeStyle.recommendedPalette !== 'dynamic'
       ? CURATED_PALETTES[activeStyle.recommendedPalette]
       : null;
+
+  const activeLandmarks: LandmarkType[] = Array.isArray(config.landmarks)
+    ? config.landmarks.filter((lm) => lm !== 'none')
+    : config.landmark && config.landmark !== 'none'
+      ? [config.landmark]
+      : [];
+
+  const toggleLandmark = (lm: Exclude<LandmarkType, 'none'>) => {
+    const exists = activeLandmarks.includes(lm);
+    const nextLandmarks = exists
+      ? activeLandmarks.filter((item) => item !== lm)
+      : [...activeLandmarks, lm];
+    onChange({
+      landmarks: nextLandmarks,
+      landmark: nextLandmarks[0] ?? 'none',
+    });
+  };
 
   const tabs: Array<{ id: StudioTab; label: string; Icon: typeof Sun }> = [
     { id: 'styles', label: 'Styles', Icon: Wand2 },
@@ -394,21 +431,54 @@ export function StudioSidebar({
               {config.style === 'wilderness' && (
                 <>
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-zinc-300">Landmark</div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {(['watchtower', 'cabin', 'hiker', 'none'] as LandmarkType[]).map((lm) => (
-                        <button
-                          key={lm}
-                          onClick={() => onChange({ landmark: lm })}
-                          className={`rounded-xl border py-2 text-xs font-semibold capitalize transition ${
-                            config.landmark === lm
-                              ? 'border-white/35 bg-[#323236] text-white'
-                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-zinc-300">
+                        Landmarks (Combine any)
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            activeLandmarks.length > 0
+                              ? 'bg-white/10 text-zinc-200'
+                              : 'bg-white/[0.05] text-zinc-500'
                           }`}
                         >
-                          {lm}
-                        </button>
-                      ))}
+                          {activeLandmarks.length > 0 ? `${activeLandmarks.length} active` : 'None'}
+                        </span>
+                        {activeLandmarks.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onChange({ landmarks: [], landmark: 'none' })}
+                            className="rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition hover:bg-white/15 hover:text-white"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {WILDERNESS_LANDMARKS.map(({ id, label, hint }) => {
+                        const selected = activeLandmarks.includes(id);
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-pressed={selected}
+                            title={hint}
+                            onClick={() => toggleLandmark(id)}
+                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                              selected
+                                ? 'border-white/35 bg-[#323236] text-white'
+                                : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            {selected && (
+                              <Check className="h-3 w-3 text-sky-400" strokeWidth={2.25} />
+                            )}
+                            {label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1326,6 +1396,45 @@ export function StudioSidebar({
 
         {activeTab === 'export' && (
           <>
+            {isDesktop && monitorLayout && monitorLayout.monitors.length > 1 && (
+              <section className="acrylic-surface space-y-2.5 rounded-2xl p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <Monitor className="h-4 w-4 text-sky-400" />
+                    Multi-Monitor Mode
+                  </div>
+                  <span className="font-mono text-[11px] font-medium text-zinc-300">
+                    {monitorLayout.monitors.length} Monitors · {monitorLayout.totalWidth}×
+                    {monitorLayout.totalHeight} Span
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'fill', label: 'Fill Each' },
+                      { id: 'span', label: 'Span All' },
+                    ] as Array<{ id: MonitorFitMode; label: string }>
+                  ).map(({ id, label }) => {
+                    const active = monitorFitMode === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => onChangeMonitorFitMode?.(id)}
+                        className={`rounded-xl border py-2 text-xs font-semibold transition ${
+                          active
+                            ? 'border-white/35 bg-[#323236] text-white'
+                            : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             <section className="acrylic-surface space-y-3 rounded-2xl p-4">
               <div className="text-base font-semibold text-white">Display Resolution</div>
               <div className="space-y-2">

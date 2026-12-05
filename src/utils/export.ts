@@ -2,6 +2,7 @@ import type {
   AbstractMode,
   AsciiCharset,
   AsciiDensity,
+  LandmarkType,
   PaletteId,
   PixelScale,
   SanctuaryLandmark,
@@ -104,6 +105,15 @@ const VALID_PALETTES: PaletteId[] = [
   'terminal-phosphor',
 ];
 
+const VALID_LANDMARKS: LandmarkType[] = [
+  'watchtower',
+  'cabin',
+  'hiker',
+  'campfire',
+  'observatory',
+  'none',
+];
+
 const VALID_SANCTUARY_LANDMARKS: SanctuaryLandmark[] = [
   'valley-torii',
   'summit-torii',
@@ -147,6 +157,7 @@ export function encodeSceneToQuery(config: SceneConfig): string {
   params.set('mist', config.mistIntensity.toFixed(2));
   params.set('grain', config.grainIntensity.toFixed(2));
   params.set('landmark', config.landmark);
+  params.set('lms', config.landmarks.length > 0 ? config.landmarks.join(',') : 'none');
   params.set('lines', config.showPowerLines ? '1' : '0');
   params.set('river', config.showRiver ? '1' : '0');
   params.set('birds', config.showBirds ? '1' : '0');
@@ -207,9 +218,35 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
   const grain = parseNumericParam(params, 'grain', 0, 1);
   if (grain !== undefined) partial.grainIntensity = grain;
 
-  const landmark = params.get('landmark');
-  if (landmark && ['watchtower', 'cabin', 'hiker', 'none'].includes(landmark)) {
-    partial.landmark = landmark as SceneConfig['landmark'];
+  const lms = params.get('lms');
+  if (lms !== null) {
+    if (lms === 'none') {
+      partial.landmarks = [];
+      partial.landmark = 'none';
+    } else {
+      const parsed = Array.from(
+        new Set(
+          lms
+            .split(',')
+            .map((s) => s.trim())
+            .filter(
+              (lm): lm is LandmarkType =>
+                lm !== 'none' && VALID_LANDMARKS.includes(lm as LandmarkType),
+            ),
+        ),
+      );
+      if (parsed.length > 0) {
+        partial.landmarks = parsed;
+        partial.landmark = parsed[0];
+      }
+    }
+  } else {
+    const landmark = params.get('landmark');
+    if (landmark && VALID_LANDMARKS.includes(landmark as LandmarkType)) {
+      const lm = landmark as LandmarkType;
+      partial.landmark = lm;
+      partial.landmarks = lm === 'none' ? [] : [lm];
+    }
   }
 
   const lines = params.get('lines');
@@ -277,5 +314,19 @@ export function decodeSceneFromQuery(search: string): Partial<SceneConfig> {
 }
 
 export function mergeWithDefaultConfig(partial: Partial<SceneConfig>): SceneConfig {
-  return { ...DEFAULT_SCENE_CONFIG, ...partial };
+  const merged: SceneConfig = { ...DEFAULT_SCENE_CONFIG, ...partial };
+  if (partial.landmarks !== undefined) {
+    const normalized = Array.from(
+      new Set(
+        partial.landmarks.filter(
+          (lm): lm is LandmarkType => lm !== 'none' && VALID_LANDMARKS.includes(lm),
+        ),
+      ),
+    );
+    merged.landmarks = normalized;
+    merged.landmark = normalized[0] ?? 'none';
+  } else if (partial.landmark !== undefined) {
+    merged.landmarks = partial.landmark === 'none' ? [] : [partial.landmark];
+  }
+  return merged;
 }
