@@ -356,9 +356,9 @@ export function WindowsHelperModal({
   }
 
   // Web / GitHub Pages mode: Direct Windows App download + Option A headless CLI
-  const latestReleaseUrl = 'https://github.com/neunreg/ridgecraft/releases/latest';
+  const latestReleaseUrl = 'https://github.com/neunreg/atmos-procedual-wallpaper/releases/latest';
   const quickInstallCommand =
-    '$r = Invoke-RestMethod "https://api.github.com/repos/neunreg/ridgecraft/releases/latest"; $a = $r.assets | Where-Object { $_.name -like "*-setup.exe" } | Select-Object -First 1; $out = "$env:TEMP\\$($a.name)"; Invoke-WebRequest $a.browser_download_url -OutFile $out; Start-Process $out';
+    '$r = Invoke-RestMethod "https://api.github.com/repos/neunreg/atmos-procedual-wallpaper/releases/latest"; $a = $r.assets | Where-Object { $_.name -like "*-setup.exe" } | Select-Object -First 1; $out = "$env:TEMP\\$($a.name)"; Invoke-WebRequest $a.browser_download_url -OutFile $out; Start-Process $out';
   const configTargetPath = '%LOCALAPPDATA%\\AtmosWallpaper\\config.json';
   const testCommand = 'npm run sync -- --force';
   const installCommand =

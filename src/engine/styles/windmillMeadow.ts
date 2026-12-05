@@ -350,16 +350,21 @@ function buildHilltopEnsembleSvg(
   const dirY = Math.max(0.32, lightDy / len);
   const shadowLen = 290 * s;
 
+  const shadowMillLeftY = focalHill.sampleY(millX - 30 * s) - 2 * s;
+  const shadowCotRightY = focalHill.sampleY(cottageX + 54 * s) - 2 * s;
+  const shadowTreeLeftY = focalHill.sampleY(treeX - 18 * s) - 2 * s;
+  const shadowTreeRightY = focalHill.sampleY(treeX + 26 * s) - 2 * s;
+
   const castShadow = `
     <g class="wm-cast-shadow" clip-path="url(#wm-focal-hill-clip)" opacity="${fmt(0.24 + nightFactor * 0.14)}">
       <!-- Windmill & cottage long ground shadow -->
       <polygon
-        points="${fmt(millX - 30 * s)},${fmt(millBaseY - 2 * s)} ${fmt(cottageX + 54 * s)},${fmt(cottageBaseY - 2 * s)} ${fmt(cottageX + 54 * s + dirX * shadowLen * 0.78)},${fmt(cottageBaseY + dirY * shadowLen * 0.92)} ${fmt(millX - 30 * s + dirX * shadowLen * 1.12)},${fmt(millBaseY + dirY * shadowLen * 1.05)}"
+        points="${fmt(millX - 30 * s)},${fmt(shadowMillLeftY)} ${fmt(cottageX + 54 * s)},${fmt(shadowCotRightY)} ${fmt(cottageX + 54 * s + dirX * shadowLen * 0.78)},${fmt(shadowCotRightY + dirY * shadowLen * 0.92)} ${fmt(millX - 30 * s + dirX * shadowLen * 1.12)},${fmt(shadowMillLeftY + dirY * shadowLen * 1.05)}"
         fill="url(#wm-shadow-grad)"
       />
       <!-- Oak tree long ground shadow -->
       <polygon
-        points="${fmt(treeX - 18 * s)},${fmt(treeBaseY - 2 * s)} ${fmt(treeX + 26 * s)},${fmt(treeBaseY - 2 * s)} ${fmt(treeX + 26 * s + dirX * shadowLen * 0.72)},${fmt(treeBaseY + dirY * shadowLen * 0.85)} ${fmt(treeX - 18 * s + dirX * shadowLen * 0.92)},${fmt(treeBaseY + dirY * shadowLen * 0.9)}"
+        points="${fmt(treeX - 18 * s)},${fmt(shadowTreeLeftY)} ${fmt(treeX + 26 * s)},${fmt(shadowTreeRightY)} ${fmt(treeX + 26 * s + dirX * shadowLen * 0.72)},${fmt(shadowTreeRightY + dirY * shadowLen * 0.85)} ${fmt(treeX - 18 * s + dirX * shadowLen * 0.92)},${fmt(shadowTreeLeftY + dirY * shadowLen * 0.9)}"
         fill="url(#wm-shadow-grad)"
       />
     </g>
@@ -370,13 +375,21 @@ function buildHilltopEnsembleSvg(
   const baseHalfW = 30 * s;
   const topHalfW = 16 * s;
   const towerTopY = millBaseY - towerH;
+  // Seat tower deeply into the sloped hill across its full base width
+  const millFootY = Math.max(
+    millBaseY + 6 * s,
+    focalHill.sampleY(millX - baseHalfW) + 12 * s,
+    focalHill.sampleY(millX + baseHalfW) + 12 * s,
+  );
+  const braceEndX = millX - baseHalfW - 22 * s;
+  const braceEndY = focalHill.sampleY(braceEndX) + 6 * s;
 
   // Curved Dutch-style battered tower silhouette
   const towerPath = [
-    `M ${fmt(millX - baseHalfW)} ${fmt(millBaseY + 6 * s)}`,
+    `M ${fmt(millX - baseHalfW)} ${fmt(millFootY)}`,
     `Q ${fmt(millX - baseHalfW * 0.82)} ${fmt(millBaseY - towerH * 0.48)} ${fmt(millX - topHalfW)} ${fmt(towerTopY)}`,
     `L ${fmt(millX + topHalfW)} ${fmt(towerTopY)}`,
-    `Q ${fmt(millX + baseHalfW * 0.82)} ${fmt(millBaseY - towerH * 0.48)} ${fmt(millX + baseHalfW)} ${fmt(millBaseY + 6 * s)}`,
+    `Q ${fmt(millX + baseHalfW * 0.82)} ${fmt(millBaseY - towerH * 0.48)} ${fmt(millX + baseHalfW)} ${fmt(millFootY)}`,
     'Z',
   ].join(' ');
 
@@ -446,7 +459,7 @@ function buildHilltopEnsembleSvg(
   const windmillSvg = `
     <g class="wm-windmill">
       <!-- Rear tail-pole brace -->
-      <line x1="${fmt(millX - topHalfW * 0.6)}" y1="${fmt(towerTopY + 12 * s)}" x2="${fmt(millX - baseHalfW - 22 * s)}" y2="${fmt(millBaseY + 2 * s)}" stroke="${silColor}" stroke-width="${fmt(2.6 * s)}" stroke-linecap="round" />
+      <line x1="${fmt(millX - topHalfW * 0.6)}" y1="${fmt(towerTopY + 12 * s)}" x2="${fmt(braceEndX)}" y2="${fmt(braceEndY)}" stroke="${silColor}" stroke-width="${fmt(2.6 * s)}" stroke-linecap="round" />
       <!-- Tower body -->
       <path d="${towerPath}" fill="${silColor}" />
       <!-- Subtle moonlit rim on right edge of tower -->
@@ -509,6 +522,15 @@ function buildHilltopEnsembleSvg(
     `);
   }
 
+  const cotFootY = Math.max(
+    cottageBaseY + 10 * s,
+    focalHill.sampleY(cotLeft) + 12 * s,
+    focalHill.sampleY(cotLeft + cotW) + 12 * s,
+  );
+  const annexTopY = cotTop + 12 * s;
+  const annexH = Math.max(cotH, cotFootY - annexTopY);
+  const cotBodyH = Math.max(cotH + 10 * s, cotFootY - cotTop);
+
   const cottageSvg = `
     <g class="wm-cottage">
       <!-- Subtle chimney smoke wisps -->
@@ -519,9 +541,9 @@ function buildHilltopEnsembleSvg(
       <rect x="${fmt(chimX)}" y="${fmt(chimTopY)}" width="${fmt(chimW)}" height="${fmt(22 * s)}" fill="${silColor}" />
       <rect x="${fmt(chimX - 1.5 * s)}" y="${fmt(chimTopY)}" width="${fmt(chimW + 3 * s)}" height="${fmt(3 * s)}" rx="${fmt(1 * s)}" fill="${silColor}" />
       <!-- Connecting annex wall to windmill -->
-      <rect x="${fmt(millX + baseHalfW * 0.55)}" y="${fmt(cotTop + 12 * s)}" width="${fmt(cotLeft - (millX + baseHalfW * 0.55) + 8 * s)}" height="${fmt(cotH)}" fill="${silColor}" />
+      <rect x="${fmt(millX + baseHalfW * 0.55)}" y="${fmt(annexTopY)}" width="${fmt(cotLeft - (millX + baseHalfW * 0.55) + 8 * s)}" height="${fmt(annexH)}" fill="${silColor}" />
       <!-- Main cottage body -->
-      <rect x="${fmt(cotLeft)}" y="${fmt(cotTop)}" width="${fmt(cotW)}" height="${fmt(cotH + 10 * s)}" fill="${silColor}" />
+      <rect x="${fmt(cotLeft)}" y="${fmt(cotTop)}" width="${fmt(cotW)}" height="${fmt(cotBodyH)}" fill="${silColor}" />
       <!-- Pitched roof -->
       <polygon points="${fmt(cotLeft - roofOverhang)},${fmt(cotTop + 2 * s)} ${fmt(cottageX)},${fmt(cotTop - roofPeakH)} ${fmt(cotLeft + cotW + roofOverhang)},${fmt(cotTop + 2 * s)}" fill="${silColor}" />
       <!-- Crisp moonlit roof ridge highlight -->
@@ -534,13 +556,18 @@ function buildHilltopEnsembleSvg(
   // --- 4. Lush Stylized Leafy Oak Tree + Hanging Tree Swing Silhouette ---
   const trunkH = 62 * s;
   const canopyBaseY = treeBaseY - trunkH;
+  const treeFootY = Math.max(
+    treeBaseY + 8 * s,
+    focalHill.sampleY(treeX - 10 * s) + 12 * s,
+    focalHill.sampleY(treeX + 13 * s) + 12 * s,
+  );
 
   // Sturdy organic curved oak trunk + overhanging right branch for the swing
   const trunkPath = [
-    `M ${fmt(treeX - 10 * s)} ${fmt(treeBaseY + 8 * s)}`,
+    `M ${fmt(treeX - 10 * s)} ${fmt(treeFootY)}`,
     `Q ${fmt(treeX - 6 * s)} ${fmt(treeBaseY - trunkH * 0.5)} ${fmt(treeX - 5 * s)} ${fmt(canopyBaseY)}`,
     `L ${fmt(treeX + 6 * s)} ${fmt(canopyBaseY)}`,
-    `Q ${fmt(treeX + 8 * s)} ${fmt(treeBaseY - trunkH * 0.45)} ${fmt(treeX + 13 * s)} ${fmt(treeBaseY + 8 * s)}`,
+    `Q ${fmt(treeX + 8 * s)} ${fmt(treeBaseY - trunkH * 0.45)} ${fmt(treeX + 13 * s)} ${fmt(treeFootY)}`,
     'Z',
   ].join(' ');
 
@@ -615,7 +642,7 @@ function buildHilltopEnsembleSvg(
   const tuftOffsets = [-115, -82, -55, 138, 178, 224];
   for (const offset of tuftOffsets) {
     const gx = millX + offset * s;
-    const gy = focalHill.sampleY(gx) + 2 * s;
+    const gy = focalHill.sampleY(gx) + 4 * s;
     const h1 = randomRange(rng, 7, 13) * s;
     const h2 = h1 * 0.78;
     tufts.push(
@@ -650,7 +677,9 @@ function buildWeatherOverlaySvg(
   if (weather === 'clear' || weather === 'mist' || weather === 'overcast') return '';
 
   if (weather === 'rain' || weather === 'storm') {
-    const streakCount = Math.round((weather === 'storm' ? 185 : 115) * (width / 1920));
+    const streakCount = Math.round(
+      (weather === 'storm' ? 185 : 115) * clamp(width / 1920, 0.75, 2.2),
+    );
     const streaks: string[] = [];
 
     for (let i = 0; i < streakCount; i++) {
@@ -689,7 +718,7 @@ function buildWeatherOverlaySvg(
   }
 
   if (weather === 'snow') {
-    const flakeCount = Math.round(135 * (width / 1920));
+    const flakeCount = Math.round(135 * clamp(width / 1920, 0.75, 2.2));
     const flakes: string[] = [];
     for (let i = 0; i < flakeCount; i++) {
       const x = rng() * width;

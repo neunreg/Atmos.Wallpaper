@@ -427,7 +427,7 @@ function buildSkyscraper(
     const rowStep = winH + gapY;
     const cols = Math.max(1, Math.floor((windowWidth + gapX) / colStep));
     const usableH = baseY - windowTopY - Math.max(10 * unit, h * 0.06);
-    const rows = Math.max(1, Math.floor(usableH / rowStep));
+    const rows = usableH > winH ? Math.max(1, Math.floor(usableH / rowStep)) : 0;
 
     const actualGridW = cols * colStep - gapX;
     const startX = windowLeftX + (windowWidth - actualGridW) * 0.5;
@@ -600,7 +600,9 @@ function buildWeatherOverlaySvg(
   if (weather === 'clear' || weather === 'mist' || weather === 'overcast') return '';
 
   if (weather === 'rain' || weather === 'storm') {
-    const streakCount = Math.round((weather === 'storm' ? 190 : 120) * (width / 1920));
+    const streakCount = Math.round(
+      (weather === 'storm' ? 190 : 120) * clamp(width / 1920, 0.75, 2.2),
+    );
     const streaks: string[] = [];
 
     for (let i = 0; i < streakCount; i++) {
@@ -641,7 +643,7 @@ function buildWeatherOverlaySvg(
   }
 
   if (weather === 'snow') {
-    const flakeCount = Math.round(135 * (width / 1920));
+    const flakeCount = Math.round(135 * clamp(width / 1920, 0.75, 2.2));
     const flakes: string[] = [];
     for (let i = 0; i < flakeCount; i++) {
       const x = rng() * width;

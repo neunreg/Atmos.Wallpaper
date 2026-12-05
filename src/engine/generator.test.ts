@@ -302,4 +302,43 @@ describe('Atmos Wallpaper Procedural Engine', () => {
     expect(decoded.asciiCharset).toBe('matrix');
     expect(decoded.showScanlines).toBe(false);
   });
+
+  it('renders all 8 styles cleanly across 1080p, super-ultrawide, and mobile with zero NaN/Infinity/undefined', () => {
+    const resolutions = [
+      { id: '1080p', width: 1920, height: 1080 },
+      { id: 'super-ultrawide', width: 5120, height: 1440 },
+      { id: 'mobile', width: 1440, height: 3200 },
+    ] as const;
+    const times = [13, 23] as const;
+    const weathers = ['clear', 'storm', 'snow'] as const;
+
+    for (const styleDef of WALLPAPER_STYLES) {
+      for (const res of resolutions) {
+        for (const timeOfDay of times) {
+          for (const weather of weathers) {
+            const result = generateWallpaperSvg({
+              ...DEFAULT_SCENE_CONFIG,
+              style: styleDef.id,
+              paletteId: styleDef.recommendedPalette,
+              resolutionId: res.id,
+              timeOfDay,
+              weather,
+            });
+
+            expect(result.width).toBe(res.width);
+            expect(result.height).toBe(res.height);
+            expect(result.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+            expect(result.svg).not.toContain('NaN');
+            expect(result.svg).not.toContain('Infinity');
+            expect(result.svg).not.toContain('undefined');
+            expect(result.svg).not.toContain('=""');
+
+            if (styleDef.id === 'torii-sanctuary') {
+              expect(result.svg).not.toContain('ts-alpine-facets');
+            }
+          }
+        }
+      }
+    }
+  });
 });

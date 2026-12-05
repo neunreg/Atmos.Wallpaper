@@ -602,6 +602,7 @@ interface ReefMetrics {
   leftX: number;
   rightX: number;
   cottageX: number | null;
+  cottageGroundY: number;
 }
 
 function drawRockyReefIsland(
@@ -615,8 +616,12 @@ function drawRockyReefIsland(
 ): ReefMetrics {
   const { cols, rows } = canvas;
   const seaRows = rows - horizonY;
+  const isPortrait = rows > cols;
 
-  const reefHalfW = Math.max(12, Math.round(Math.min(cols * 0.16, rows * 0.28)));
+  const reefHalfW = Math.max(
+    12,
+    Math.round(Math.min(cols * (isPortrait ? 0.28 : 0.16), rows * 0.28)),
+  );
   const reefH = Math.max(6, Math.round(rows * 0.11));
   const waterlineY = Math.min(rows - 4, horizonY + Math.max(4, Math.round(seaRows * 0.32)));
   const plateauY = waterlineY - reefH;
@@ -643,12 +648,12 @@ function drawRockyReefIsland(
     const absDx = Math.abs(dx);
 
     let hNorm: number;
-    if (absDx < 0.28) {
+    if (absDx < 0.34) {
       // Flat plateau directly under the lighthouse plinth
-      hNorm = 0.96 + (noise(x * 0.25 + seedOff) - 0.5) * 0.08;
-    } else if (absDx < 0.58 && dx > 0) {
+      hNorm = 0.96 + (noise(x * 0.25 + seedOff) - 0.5) * 0.06;
+    } else if (absDx < 0.64 && dx > 0) {
       // Secondary slightly lower ledge on the right for the keeper's cottage
-      hNorm = 0.72 + (noise(x * 0.22 + seedOff + 7) - 0.5) * 0.14;
+      hNorm = 0.72 + (noise(x * 0.22 + seedOff + 7) - 0.5) * 0.12;
     } else {
       const slope = Math.pow(Math.max(0, 1 - absDx), 0.72);
       const crag = 0.55 + fbm1D(noise, x * 0.18 + seedOff, 3, 2.2, 0.5) * 0.65;
@@ -723,9 +728,21 @@ function drawRockyReefIsland(
   }
 
   // Determine keeper's cottage placement if reef is wide enough
-  const cottageX = reefHalfW >= 15 ? lhX + Math.round(reefHalfW * 0.44) : null;
+  const cottageX = reefHalfW >= 15 ? lhX + Math.round(reefHalfW * 0.48) : null;
+  let cottageGroundY = plateauY + 2;
+  if (cottageX !== null) {
+    let maxRockY = -1;
+    for (let x = Math.max(0, cottageX - 3); x <= Math.min(cols - 1, cottageX + 3); x++) {
+      if (topProfile[x] !== -1) {
+        maxRockY = Math.max(maxRockY, topProfile[x]);
+      }
+    }
+    if (maxRockY !== -1) {
+      cottageGroundY = maxRockY;
+    }
+  }
 
-  return { plateauY, waterlineY, leftX, rightX, cottageX };
+  return { plateauY, waterlineY, leftX, rightX, cottageX, cottageGroundY };
 }
 
 function drawKeepersCottage(
@@ -788,10 +805,10 @@ function drawStripedLighthouse(
   palette: ColorPalette,
   nightFactor: number,
 ): LighthouseBeacon {
-  const { rows } = canvas;
+  const { cols, rows } = canvas;
 
-  // Proportional dimensions so the lighthouse is grand & iconic at every pixelScale
-  const towerH = clamp(Math.round(rows * 0.36), 18, 52);
+  // Proportional dimensions so the lighthouse is grand & iconic at every pixelScale and aspect
+  const towerH = clamp(Math.round(Math.min(rows * 0.36, cols * 0.52)), 18, 52);
   const baseHalfW = clamp(Math.round(towerH * 0.19), 3, 9);
   const topHalfW = Math.max(2, Math.round(baseHalfW * 0.56));
   const plinthH = Math.max(2, Math.round(towerH * 0.1));
@@ -1284,7 +1301,7 @@ export function renderPixelLighthouseSvg(
 
   // 9. Cozy Coastal Keeper's Cottage beside the lighthouse
   if (reef.cottageX !== null) {
-    drawKeepersCottage(canvas, reef.cottageX, reef.plateauY + 2, palette, nightFactor);
+    drawKeepersCottage(canvas, reef.cottageX, reef.cottageGroundY, palette, nightFactor);
   }
 
   // 10. Iconic Tapered Striped Lighthouse & Glowing Lantern Room

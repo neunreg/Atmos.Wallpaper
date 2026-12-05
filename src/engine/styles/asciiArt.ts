@@ -74,7 +74,10 @@ export function renderAsciiArtSvg(
   const baseSeed = hashSeed(`${config.seed}-ascii`);
   const rng = createRng(baseSeed);
 
-  const cols = DENSITY_COLS[config.asciiDensity] ?? DENSITY_COLS.balanced;
+  const aspect = width / Math.max(1, height);
+  const baseCols = DENSITY_COLS[config.asciiDensity] ?? DENSITY_COLS.balanced;
+  const aspectColScale = clamp(Math.sqrt(aspect / (16 / 9)), 0.68, 1.55);
+  const cols = Math.round(baseCols * aspectColScale);
   const cellW = width / cols;
   const cellH = cellW * 1.72;
   const rows = Math.ceil(height / cellH);
@@ -82,7 +85,6 @@ export function renderAsciiArtSvg(
   // (e.g. Consolas 0.55em vs Courier New 0.60em), cleanly clipped by the SVG viewBox.
   const renderCols = Math.ceil(cols * 1.09);
   const fontSize = cellW * 1.68;
-  const aspect = width / Math.max(1, height);
 
   const charset = config.asciiCharset ?? 'classic';
   const ramp = CHARSET_RAMPS[charset] ?? CHARSET_RAMPS.classic;
@@ -101,7 +103,7 @@ export function renderAsciiArtSvg(
   const arcT = isNight ? clamp(nightProgress, 0.08, 0.92) : clamp(dayProgress, 0.08, 0.92);
   const celestialCx = clamp(0.18 + arcT * 0.64 + (rng() - 0.5) * 0.08, 0.16, 0.84);
   const celestialCy = clamp(0.42 - Math.sin(arcT * Math.PI) * 0.24, 0.15, 0.4);
-  const celestialRadius = isNight ? 0.072 : 0.088;
+  const celestialRadius = (isNight ? 0.072 : 0.088) * clamp(aspect, 0.58, 1.0);
 
   // Prepare grid buffers
   const totalCells = rows * renderCols;
@@ -621,13 +623,13 @@ export function renderAsciiArtSvg(
 
   // Minimal terminal status bar in the bottom-right corner
   const statusText = `[ ${config.seed} | ${formatTime24(config.timeOfDay)} | ${config.weather} ]`;
-  const statusFontSize = Math.max(13, Math.round(height * 0.0145));
+  const statusFontSize = Math.max(13, Math.round(Math.min(width, height) * 0.0155));
   const statusPadX = Math.round(statusFontSize * 0.9);
   const statusPadY = Math.round(statusFontSize * 0.45);
   const statusBoxW = Math.round(statusText.length * statusFontSize * 0.62 + statusPadX * 2);
   const statusBoxH = Math.round(statusFontSize + statusPadY * 2);
   const statusMargin = Math.round(Math.min(width, height) * 0.022);
-  const statusX = width - statusMargin - statusBoxW;
+  const statusX = Math.max(statusMargin, width - statusMargin - statusBoxW);
   const statusY = height - statusMargin - statusBoxH;
   const statusColor = ensureMinLuminance(palette.accentLight, 0.75, palette.celestial);
   const statusBorder = ensureMinLuminance(palette.celestialGlow, 0.42, palette.mistColor);

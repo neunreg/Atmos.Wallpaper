@@ -152,6 +152,8 @@ export function StudioSidebar({
     });
   };
 
+  const activeStyle = WALLPAPER_STYLES.find((s) => s.id === config.style);
+
   const tabs: Array<{ id: StudioTab; label: string; Icon: typeof Sun }> = [
     { id: 'styles', label: 'Styles', Icon: Wand2 },
     { id: 'atmosphere', label: 'Sky', Icon: Sun },
@@ -190,9 +192,14 @@ export function StudioSidebar({
           <>
             {/* Wallpaper Style Picker (2-column segmented cards) */}
             <section className="space-y-2.5">
-              <div className="flex items-center gap-2 text-base font-semibold text-white">
-                <Layers className="h-4 w-4 text-amber-400" />
-                Wallpaper Style
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-base font-semibold text-white">
+                  <Layers className="h-4 w-4 text-amber-400" />
+                  Wallpaper Style
+                </div>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-zinc-300">
+                  {WALLPAPER_STYLES.length} styles
+                </span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {WALLPAPER_STYLES.map((st) => {
@@ -204,6 +211,8 @@ export function StudioSidebar({
                   return (
                     <button
                       key={st.id}
+                      type="button"
+                      aria-pressed={selected}
                       onClick={() => handleSelectStyle(st.id)}
                       className={`flex flex-col justify-between rounded-2xl border p-2.5 text-left transition ${
                         selected
@@ -264,9 +273,16 @@ export function StudioSidebar({
 
             {/* Style-Specific Settings */}
             <section className="acrylic-surface space-y-4 rounded-2xl p-4">
-              <div className="flex items-center gap-2 text-base font-semibold text-white">
-                <Sliders className="h-4 w-4 text-amber-400" />
-                Style Settings
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-base font-semibold text-white">
+                  <Sliders className="h-4 w-4 text-amber-400" />
+                  Style Settings
+                </div>
+                {activeStyle && (
+                  <span className="truncate rounded-lg bg-white/8 px-2 py-0.5 text-xs font-medium text-amber-200/90">
+                    {activeStyle.name}
+                  </span>
+                )}
               </div>
 
               {config.style === 'wilderness' && (
@@ -464,7 +480,7 @@ export function StudioSidebar({
                         [
                           { id: 'valley-torii', label: 'Valley Torii' },
                           { id: 'summit-torii', label: 'Summit Torii' },
-                          { id: 'arch-bridge', label: 'Arch Bridge & Pagoda' },
+                          { id: 'arch-bridge', label: 'Bridge & Pagoda' },
                         ] as Array<{ id: SanctuaryLandmark; label: string }>
                       ).map(({ id, label }) => (
                         <button
@@ -871,8 +887,8 @@ export function StudioSidebar({
                     {(
                       [
                         ['showScanlines', 'CRT Scanlines'],
-                        ['showClouds', 'Clouds'],
-                        ['showStars', 'Stars'],
+                        ['showClouds', 'ASCII Clouds'],
+                        ['showStars', 'ASCII Stars'],
                       ] as const
                     ).map(([key, label]) => (
                       <ToggleRow

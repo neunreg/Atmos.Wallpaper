@@ -195,44 +195,6 @@ function ridgeToPath(
 }
 
 /**
- * Builds subtle sunlit alpine facet/snow highlights along the upper peaks of a distant ridge.
- */
-function buildAlpineFacetHighlights(
-  ridge: RidgeLayerData,
-  lightFromRight: boolean,
-  highlightColor: string,
-  opacity: number,
-  unit: number,
-): string {
-  const pts = ridge.points;
-  const facets: string[] = [];
-
-  for (let i = 3; i < pts.length - 3; i += 2) {
-    const p = pts[i];
-    const left = pts[i - 2];
-    const right = pts[i + 2];
-
-    // Detect local peak crest
-    if (p.y < left.y - 4 * unit && p.y < right.y - 4 * unit) {
-      const litSide = lightFromRight
-        ? pts[Math.min(pts.length - 1, i + 5)]
-        : pts[Math.max(0, i - 5)];
-      const spineDrop = Math.max(24 * unit, Math.abs(litSide.y - p.y) * 1.45);
-      const midX = lerp(p.x, litSide.x, 0.42);
-      const midY = p.y + spineDrop * 0.72;
-      const tailX = lerp(p.x, litSide.x, 0.85);
-      const tailY = lerp(p.y, litSide.y, 0.85) + spineDrop * 0.12;
-
-      facets.push(
-        `<path d="M ${fmt(p.x)} ${fmt(p.y)} L ${fmt(tailX)} ${fmt(tailY)} L ${fmt(midX)} ${fmt(midY)} Z" fill="${highlightColor}" opacity="${fmt(opacity)}" />`,
-      );
-    }
-  }
-
-  return facets.length > 0 ? `<g class="ts-alpine-facets">${facets.join('')}</g>` : '';
-}
-
-/**
  * Builds a starfield for dusk/night skies.
  */
 function buildStarsSvg(
@@ -643,7 +605,6 @@ export function renderToriiSanctuarySvg(
           : config.weather === 'mist'
             ? 0.68
             : 0.94;
-  const lightFromRight = sunX >= width * 0.5;
 
   // Build subtle lunar craters for night mode
   const moonCraters = isNight
@@ -680,18 +641,6 @@ export function renderToriiSanctuarySvg(
       sceneLayers.push(
         `<path class="ts-ridge ts-ridge-${i}" d="${ridgeToPath(ridge.points, width, height)}" fill="${ridge.color}" />`,
       );
-
-      if (i <= 1) {
-        sceneLayers.push(
-          buildAlpineFacetHighlights(
-            ridge,
-            lightFromRight,
-            palette.celestial,
-            (i === 0 ? 0.14 : 0.09) * (1 - nightFactor * 0.35),
-            unit,
-          ),
-        );
-      }
 
       if (i >= bgCount - 1 && config.treeDensity > 0.1) {
         sceneLayers.push(
@@ -869,18 +818,6 @@ export function renderToriiSanctuarySvg(
         `<path class="ts-ridge ts-ridge-${i}" d="${ridgeToPath(ridge.points, width, height)}" fill="${ridge.color}" />`,
       );
 
-      if (i <= summitLayerIdx) {
-        sceneLayers.push(
-          buildAlpineFacetHighlights(
-            ridge,
-            lightFromRight,
-            palette.celestial,
-            (i === summitLayerIdx ? 0.16 : 0.1) * (1 - nightFactor * 0.35),
-            unit,
-          ),
-        );
-      }
-
       // Place the crisp Summit Torii Gate + stone lantern right atop the summit peak!
       if (i === summitLayerIdx) {
         const summitToriiH = clamp(Math.min(width, height) * 0.175, 110 * unit, 210 * unit);
@@ -930,7 +867,6 @@ export function renderToriiSanctuarySvg(
           );
         }
       } else if (i > summitLayerIdx) {
-        const isFront = i === ridgeCount - 1;
         sceneLayers.push(
           buildRidgeForestSvg({
             ridge,
@@ -942,7 +878,6 @@ export function renderToriiSanctuarySvg(
             maxHeight: lerp(46, 130, depth) * unit,
             rng: treeRng,
             unit,
-            excludeZones: isFront ? [] : [],
           }),
         );
       }
@@ -981,15 +916,6 @@ export function renderToriiSanctuarySvg(
 
       sceneLayers.push(
         `<path class="ts-ridge ts-alpine-${i}" d="${ridgeToPath(ridge.points, width, height)}" fill="${ridge.color}" />`,
-      );
-      sceneLayers.push(
-        buildAlpineFacetHighlights(
-          ridge,
-          lightFromRight,
-          palette.celestial,
-          (i === 0 ? 0.16 : 0.1) * (1 - nightFactor * 0.35),
-          unit,
-        ),
       );
 
       if (effectiveMist > 0.04) {
@@ -1075,12 +1001,12 @@ export function renderToriiSanctuarySvg(
     const leftCliffNoise = createNoise1D((baseSeed + 51133) >>> 0);
     const rightCliffNoise = createNoise1D((baseSeed + 61151) >>> 0);
 
-    const pagodaPlatformX = width * (isNarrow ? 0.13 : 0.15);
+    const pagodaPlatformX = width * (isNarrow ? 0.11 : 0.15);
     const pagodaPlatformY = bridgeDeckY - height * 0.055;
 
     // Left cliff polygon (with natural flat terrace for the cliffside pagoda)
     const leftCliffPts: Array<{ x: number; y: number }> = [];
-    const leftCliffEdgeX = bridgeLeftX + width * 0.05;
+    const leftCliffEdgeX = bridgeLeftX + width * (isNarrow ? 0.08 : 0.05);
     const leftSteps = 28;
     for (let i = 0; i <= leftSteps; i++) {
       const t = i / leftSteps;
@@ -1160,7 +1086,11 @@ export function renderToriiSanctuarySvg(
     };
 
     // Cliffside pavilion perched on the left cliff overlooking the viaduct
-    const pagodaH = clamp(Math.min(width, height) * 0.165, 95 * unit, 185 * unit);
+    const pagodaH = clamp(
+      Math.min(width, height) * (isNarrow ? 0.135 : 0.165),
+      88 * unit,
+      185 * unit,
+    );
     const pagodaBaseY = sampleLeftCliffY(pagodaPlatformX) + pagodaH * 0.04;
 
     sceneLayers.push(

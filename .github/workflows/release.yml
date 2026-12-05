@@ -45,13 +45,14 @@ jobs:
           releaseBody: |
             ## How to Install (Windows 10 / 11)
 
-            1. Download **`Atmos Wallpaper___VERSION___x64-setup.exe`** below *(recommended — ~3 MB, no admin required)*.
+            1. Download **`Atmos.Wallpaper___VERSION___x64-setup.exe`** below *(recommended — ~3 MB, no admin required)*.
             2. Double-click to install. *(If Windows SmartScreen appears for unsigned open-source apps, click **More info → Run anyway**.)*
-            3. Launch **Atmos Wallpaper**, pick your favorite style/seed/colors, and click **Windows** in the bottom bar to enable **Live Auto-Refresh** and **Launch at Startup**.
+            3. Launch **Atmos Wallpaper**, pick your favorite style, seed & colors, and click **Windows** in the bottom bar to enable **Live Auto-Refresh** and **Launch at Startup**.
 
             ### Highlights
-            - Closes quietly to the **Windows System Tray** (left-click to reopen, right-click for **Apply Wallpaper Now** or **Quit**).
-            - Refreshes live time-of-day & local weather while **keeping your exact seed and color palette**.
-            - **Zero disk bloat:** automatically deletes the previous wallpaper PNG on every update.
+            - **8 Procedural Styles:** Firewatch Lookout, Horizon Lake, Torii & Valley Bridge, Moonrise Skyline, Moonlit Windmill, Pixel Lighthouse, Silk & Fluted Glass, and ASCII Terminal.
+            - **Live Time-of-Day & Weather:** Automatically adapts lighting, sun/moon arc, and local weather while **keeping your exact seed and color palette**.
+            - **Lightweight System Tray:** Closes quietly to the **Windows System Tray** (left-click to reopen, right-click for **Apply Wallpaper Now** or **Quit**).
+            - **Zero Disk Bloat:** Automatically deletes the previous wallpaper PNG on every update.
           releaseDraft: false
           prerelease: false
