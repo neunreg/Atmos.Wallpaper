@@ -21,9 +21,11 @@ import { formatTimeOfDay, getTimePhaseLabel } from './engine/palettes';
 import { generateRandomSeed } from './engine/prng';
 import {
   applyWallpaperDesktop,
+  checkForAppUpdate,
   getMonitors,
   isDesktopApp,
   onTrayApplyNow,
+  type AppUpdateInfo,
 } from './services/desktop';
 import { fetchWeatherByCity, fetchWeatherByCoords, getBrowserCoords } from './services/weather';
 import type {
@@ -148,6 +150,7 @@ export function App() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
   const [monitorLayout, setMonitorLayout] = useState<MultiMonitorLayout | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
 
   const configRef = useRef(config);
   configRef.current = config;
@@ -169,6 +172,15 @@ export function App() {
       })
       .catch(() => {
         // Ignore monitor detection errors
+      });
+    void checkForAppUpdate()
+      .then((info) => {
+        if (!cancelled && info) {
+          setUpdateInfo(info);
+        }
+      })
+      .catch(() => {
+        // Ignore offline/rate-limit update check errors on startup
       });
     return () => {
       cancelled = true;
@@ -506,6 +518,18 @@ export function App() {
             </span>
           </div>
 
+          {isDesktop && updateInfo?.hasUpdate && (
+            <button
+              type="button"
+              onClick={() => setWindowsModalOpen(true)}
+              className="acrylic-pill pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-sky-400/45 bg-sky-500/18 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/28"
+              title={`Download and install Atmos Wallpaper v${updateInfo.latestVersion}`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+              Update v{updateInfo.latestVersion}
+            </button>
+          )}
+
           {isDesktop && justApplied && (
             <div className="acrylic-pill pointer-events-auto flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-300">
               <Check className="h-3.5 w-3.5 text-sky-400" strokeWidth={2} />
@@ -683,6 +707,8 @@ export function App() {
         monitorLayout={monitorLayout}
         monitorFitMode={desktopSettings.monitorFitMode}
         onChangeMonitorFitMode={(mode) => handleUpdateDesktopSettings({ monitorFitMode: mode })}
+        updateInfo={updateInfo}
+        onUpdateInfoChange={setUpdateInfo}
       />
 
       {/* Saved Favorites Drawer */}

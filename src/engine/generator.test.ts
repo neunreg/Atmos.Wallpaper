@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeNightFactor, generateWallpaperSvg } from './generator';
 import { getTimeOfDayPalette, resolvePalette } from './palettes';
 import { createRng, hashSeed } from './prng';
+import { isNewerVersion } from '../services/desktop';
 import { mapWmoCodeToWeather } from '../services/weather';
 import { DEFAULT_SCENE_CONFIG, WALLPAPER_STYLES } from '../types/scene';
 import { decodeSceneFromQuery, encodeSceneToQuery, mergeWithDefaultConfig } from '../utils/export';
@@ -390,5 +391,13 @@ describe('Atmos Wallpaper Procedural Engine', () => {
         }
       }
     }
+  });
+
+  it('compares semantic versions accurately for in-app updates', () => {
+    expect(isNewerVersion('0.6.0', '0.7.0')).toBe(true);
+    expect(isNewerVersion('0.6.0', 'v0.6.1')).toBe(true);
+    expect(isNewerVersion('0.6.0', '1.0.0')).toBe(true);
+    expect(isNewerVersion('0.6.0', 'v0.6.0')).toBe(false);
+    expect(isNewerVersion('0.6.0', '0.5.9')).toBe(false);
   });
 });

@@ -17,9 +17,13 @@ import {
   X,
 } from 'lucide-react';
 import {
+  checkForAppUpdate,
+  getAppVersion,
   getDesktopInfo,
+  installAppUpdate,
   isDesktopApp,
   setDesktopAutostart,
+  type AppUpdateInfo,
   type DesktopInfo,
 } from '../services/desktop';
 import type {
@@ -55,6 +59,8 @@ interface WindowsHelperModalProps {
   monitorLayout?: MultiMonitorLayout | null;
   monitorFitMode?: MonitorFitMode;
   onChangeMonitorFitMode?: (mode: MonitorFitMode) => void;
+  updateInfo?: AppUpdateInfo | null;
+  onUpdateInfoChange?: (info: AppUpdateInfo | null) => void;
 }
 
 const REFRESH_INTERVAL_OPTIONS = [15, 20, 30, 60] as const;
@@ -76,6 +82,8 @@ export function WindowsHelperModal({
   monitorLayout = null,
   monitorFitMode = 'fill',
   onChangeMonitorFitMode,
+  updateInfo: externalUpdateInfo = null,
+  onUpdateInfoChange,
 }: WindowsHelperModalProps) {
   const isDesktop = isDesktopApp();
 
@@ -91,6 +99,13 @@ export function WindowsHelperModal({
   const [infoLoading, setInfoLoading] = useState(false);
   const [autostartBusy, setAutostartBusy] = useState(false);
   const [autostartError, setAutostartError] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+  const [localUpdateInfo, setLocalUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateInstalling, setUpdateInstalling] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  const activeUpdateInfo = localUpdateInfo ?? externalUpdateInfo;
 
   useEffect(() => {
     if (liveWeather?.locationName) {
@@ -113,6 +128,11 @@ export function WindowsHelperModal({
       .finally(() => {
         if (active) setInfoLoading(false);
       });
+    void getAppVersion()
+      .then((ver) => {
+        if (active) setAppVersion(ver);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -127,6 +147,33 @@ export function WindowsHelperModal({
       onChangeMonitorFitMode(mode);
     } else {
       onUpdateDesktopSettings?.({ monitorFitMode: mode });
+    }
+  };
+
+  const handleCheckUpdates = async () => {
+    if (updateChecking || updateInstalling) return;
+    setUpdateChecking(true);
+    setUpdateError(null);
+    try {
+      const info = await checkForAppUpdate();
+      setLocalUpdateInfo(info);
+      onUpdateInfoChange?.(info);
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Unable to check for updates.');
+    } finally {
+      setUpdateChecking(false);
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    if (!activeUpdateInfo?.downloadUrl || !activeUpdateInfo.fileName || updateInstalling) return;
+    setUpdateInstalling(true);
+    setUpdateError(null);
+    try {
+      await installAppUpdate(activeUpdateInfo.downloadUrl, activeUpdateInfo.fileName);
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Unable to download or launch update.');
+      setUpdateInstalling(false);
     }
   };
 
@@ -439,6 +486,67 @@ export function WindowsHelperModal({
                 </button>
               </div>
               {autostartError && <p className="text-xs text-rose-300">{autostartError}</p>}
+            </div>
+
+            {/* Software Updates */}
+            <div className="acrylic-surface space-y-3 rounded-2xl p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <Download className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-white">Software Updates</span>
+                      {appVersion && (
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[11px] text-zinc-300">
+                          v{appVersion}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-zinc-300/80">
+                      {activeUpdateInfo
+                        ? activeUpdateInfo.hasUpdate
+                          ? `Atmos Wallpaper v${activeUpdateInfo.latestVersion} is ready to install.`
+                          : `You're up to date (latest: v${activeUpdateInfo.latestVersion}).`
+                        : 'Check GitHub Releases for new styles, fixes, and features.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {activeUpdateInfo?.hasUpdate && activeUpdateInfo.downloadUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleInstallUpdate()}
+                      disabled={updateInstalling}
+                      className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-sky-400 disabled:opacity-60"
+                    >
+                      {updateInstalling ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
+                      {updateInstalling
+                        ? 'Downloading...'
+                        : `Install v${activeUpdateInfo.latestVersion}`}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleCheckUpdates()}
+                      disabled={updateChecking}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/8 px-3 py-2 text-xs font-semibold text-zinc-100 transition hover:bg-white/15 disabled:opacity-60"
+                    >
+                      {updateChecking ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      {updateChecking ? 'Checking...' : 'Check for Updates'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {updateError && <p className="text-xs text-rose-300">{updateError}</p>}
             </div>
 
             {/* System Tray Info */}

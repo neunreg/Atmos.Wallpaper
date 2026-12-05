@@ -506,6 +506,75 @@ fn get_monitors(app: AppHandle) -> Result<MultiMonitorLayout, String> {
     })
 }
 
+const ALLOWED_UPDATE_PREFIX: &str =
+    "https://github.com/neunreg/Atmos.Wallpaper/releases/download/";
+
+fn validate_update_url(url: &str) -> Result<(), String> {
+    if !url.starts_with(ALLOWED_UPDATE_PREFIX) {
+        return Err("Update download URL is not from the official Atmos Wallpaper releases.".to_string());
+    }
+    let lower = url.to_ascii_lowercase();
+    if !lower.ends_with(".exe") && !lower.ends_with(".msi") {
+        return Err("Update asset must be a Windows .exe or .msi installer.".to_string());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn get_app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+#[tauri::command]
+async fn install_app_update(
+    app: AppHandle,
+    download_url: String,
+    file_name: String,
+) -> Result<(), String> {
+    validate_update_url(&download_url)?;
+
+    let safe_name: String = file_name
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .collect();
+    let final_name = if safe_name.is_empty() {
+        "Atmos.Wallpaper-update-setup.exe".to_string()
+    } else {
+        safe_name
+    };
+
+    let installer_path = tauri::async_runtime::spawn_blocking(move || -> Result<PathBuf, String> {
+        let dest = std::env::temp_dir().join(final_name);
+        let dest_str = dest.to_string_lossy().into_owned();
+
+        let status = std::process::Command::new("curl.exe")
+            .args(["-fsSL", "-o", &dest_str, &download_url])
+            .status()
+            .map_err(|e| format!("Failed to launch curl.exe for update download: {e}"))?;
+
+        if !status.success() {
+            return Err(format!("Failed to download update installer (exit code {:?})", status.code()));
+        }
+
+        if !dest.exists() {
+            return Err("Downloaded update installer file was not found.".to_string());
+        }
+
+        std::process::Command::new(&dest)
+            .spawn()
+            .map_err(|e| format!("Failed to launch update installer: {e}"))?;
+
+        Ok(dest)
+    })
+    .await
+    .map_err(|e| format!("Update task failed: {e}"))??;
+
+    let _ = installer_path;
+    // Exit running app cleanly so the NSIS installer can replace the executable without file locks
+    app.exit(0);
+    Ok(())
+}
+
 fn show_and_focus_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -577,6 +646,8 @@ pub fn run() {
             set_autostart,
             get_desktop_info,
             get_monitors,
+            get_app_version,
+            install_app_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Atmos Wallpaper");
@@ -584,7 +655,20 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::render_svg_to_png;
+    use super::{render_svg_to_png, validate_update_url};
+
+    #[test]
+    fn validate_update_url_enforces_official_release_prefix_and_extension() {
+        assert!(validate_update_url(
+            "https://github.com/neunreg/Atmos.Wallpaper/releases/download/v0.7.0/Atmos.Wallpaper_0.7.0_x64-setup.exe"
+        )
+        .is_ok());
+        assert!(validate_update_url("https://evil.example.com/setup.exe").is_err());
+        assert!(validate_update_url(
+            "https://github.com/neunreg/Atmos.Wallpaper/releases/download/v0.7.0/readme.txt"
+        )
+        .is_err());
+    }
 
     #[test]
     fn render_svg_to_png_rejects_zero_dimensions() {

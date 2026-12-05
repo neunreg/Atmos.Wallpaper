@@ -8,6 +8,33 @@ export interface DesktopInfo {
   autostart: boolean;
 }
 
+export interface AppUpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseUrl: string;
+  downloadUrl: string | null;
+  fileName: string | null;
+}
+
+const LATEST_RELEASE_API = 'https://api.github.com/repos/neunreg/Atmos.Wallpaper/releases/latest';
+
+/**
+ * Compares two semver strings (with optional leading "v") and returns true if `latest` > `current`.
+ */
+export function isNewerVersion(current: string, latest: string): boolean {
+  const parse = (v: string): [number, number, number] => {
+    const clean = v.trim().replace(/^v/i, '').split('-')[0];
+    const parts = clean.split('.').map((n) => Number.parseInt(n, 10) || 0);
+    return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0];
+  };
+  const [cMaj, cMin, cPat] = parse(current);
+  const [lMaj, lMin, lPat] = parse(latest);
+  if (lMaj !== cMaj) return lMaj > cMaj;
+  if (lMin !== cMin) return lMin > cMin;
+  return lPat > cPat;
+}
+
 /**
  * Returns true when running inside the Tauri v2 desktop runtime,
  * and false in a standard web browser (e.g. GitHub Pages).
@@ -72,4 +99,60 @@ export async function onTrayApplyNow(handler: () => void): Promise<() => void> {
     handler();
   });
   return unlisten;
+}
+
+/**
+ * Returns the running Tauri desktop app version (e.g. "0.6.0"), or null in web mode.
+ */
+export async function getAppVersion(): Promise<string | null> {
+  if (!isDesktopApp()) return null;
+  return invoke<string>('get_app_version');
+}
+
+/**
+ * Checks GitHub Releases for a newer version of Atmos Wallpaper.
+ */
+export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
+  if (!isDesktopApp()) return null;
+
+  const currentVersion = await invoke<string>('get_app_version');
+  const res = await fetch(LATEST_RELEASE_API, {
+    headers: { Accept: 'application/vnd.github+json' },
+  });
+  if (!res.ok) {
+    throw new Error(`Update check failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as {
+    tag_name?: string;
+    html_url?: string;
+    assets?: Array<{ name: string; browser_download_url: string }>;
+  };
+
+  const latestVersion = (data.tag_name ?? currentVersion).replace(/^v/i, '');
+  const hasUpdate = isNewerVersion(currentVersion, latestVersion);
+  const exeAsset =
+    data.assets?.find((a) => a.name.toLowerCase().endsWith('-setup.exe')) ??
+    data.assets?.find((a) => a.name.toLowerCase().endsWith('.exe')) ??
+    data.assets?.find((a) => a.name.toLowerCase().endsWith('.msi')) ??
+    null;
+
+  return {
+    currentVersion,
+    latestVersion,
+    hasUpdate,
+    releaseUrl: data.html_url ?? 'https://github.com/neunreg/Atmos.Wallpaper/releases/latest',
+    downloadUrl: exeAsset?.browser_download_url ?? null,
+    fileName: exeAsset?.name ?? null,
+  };
+}
+
+/**
+ * Downloads the official Windows installer to %TEMP%, launches it, and exits the running app cleanly.
+ */
+export async function installAppUpdate(downloadUrl: string, fileName: string): Promise<void> {
+  if (!isDesktopApp()) {
+    throw new Error('In-app updates are only available in the Atmos Wallpaper desktop app.');
+  }
+  await invoke('install_app_update', { downloadUrl, fileName });
 }
