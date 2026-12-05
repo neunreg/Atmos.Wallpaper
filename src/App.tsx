@@ -409,23 +409,26 @@ export function App() {
         onExitZen={() => setZenMode(false)}
       />
 
-      {/* Top-Left Floating Brand Pill + Desktop Apply Toast */}
+      {/* Top-Left Floating Icon Pill + Desktop Apply Toast */}
       {!zenMode && (
         <header className="pointer-events-none fixed top-4 left-4 z-20 flex flex-wrap items-center gap-2">
-          <div className="acrylic-pill pointer-events-auto flex items-center gap-3 rounded-full px-4 py-2.5">
-            <AtmosLogo className="h-5 w-5 shrink-0" />
-            <span className="text-sm font-bold tracking-wide text-white">Atmos Wallpaper</span>
-            <span className="h-4 w-px bg-white/18" />
-            <span className="font-mono text-sm text-zinc-200">{config.seed}</span>
+          <div className="acrylic-pill pointer-events-auto flex items-center gap-3 rounded-full px-3.5 py-2">
+            <span
+              className="inline-flex items-center justify-center"
+              title="Atmos Wallpaper"
+              aria-label="Atmos Wallpaper"
+            >
+              <AtmosLogo className="h-5 w-5 shrink-0" />
+            </span>
+            <span className="h-4 w-px bg-white/12" />
+            <span className="font-mono text-xs font-medium text-zinc-200">{config.seed}</span>
             <span
               className={`hidden items-center gap-1.5 text-xs sm:inline-flex ${
-                config.liveTimeSync || liveWeather
-                  ? 'font-medium text-emerald-300'
-                  : 'text-zinc-300/80'
+                config.liveTimeSync || liveWeather ? 'font-medium text-sky-400' : 'text-zinc-400'
               }`}
             >
               {(config.liveTimeSync || liveWeather) && (
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
               )}
               {config.liveTimeSync || liveWeather ? 'Live · ' : ''}
               {formatTimeOfDay(config.timeOfDay)} · {config.weather}
@@ -437,14 +440,14 @@ export function App() {
           </div>
 
           {isDesktop && justApplied && (
-            <div className="acrylic-pill pointer-events-auto flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200">
-              <Check className="h-3.5 w-3.5 text-emerald-300" />
-              Applied to Desktop!
+            <div className="acrylic-pill pointer-events-auto flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-300">
+              <Check className="h-3.5 w-3.5 text-sky-400" strokeWidth={2} />
+              Applied to Desktop
             </div>
           )}
 
           {isDesktop && applyError && (
-            <div className="acrylic-pill pointer-events-auto flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-500/20 px-3.5 py-2 text-xs font-medium text-rose-200">
+            <div className="acrylic-pill pointer-events-auto flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200">
               {applyError}
             </div>
           )}
@@ -455,14 +458,14 @@ export function App() {
       {!zenMode && (
         <nav
           aria-label="Quick actions"
-          className="acrylic-pill fixed bottom-4 left-4 z-20 flex flex-wrap items-center gap-1.5 rounded-2xl p-2"
+          className="acrylic-pill fixed bottom-4 left-4 z-20 flex flex-wrap items-center gap-1 rounded-2xl p-1.5"
         >
           <button
             onClick={handleRandomize}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-white"
             title="Randomize landscape (Space)"
           >
-            <Shuffle className="h-4 w-4" />
+            <Shuffle className="h-4 w-4" strokeWidth={1.75} />
             Roll
           </button>
 
@@ -470,45 +473,45 @@ export function App() {
             <button
               onClick={() => void handleApplyDesktop()}
               disabled={isApplying}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition disabled:opacity-60 ${
                 justApplied
-                  ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
-                  : 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30'
+                  ? 'bg-sky-500 text-zinc-950 hover:bg-sky-400'
+                  : 'bg-[#2c2c30] text-zinc-100 hover:bg-[#38383d]'
               }`}
               title="Apply current wallpaper to Windows desktop"
             >
               {isApplying ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
               ) : justApplied ? (
-                <Check className="h-4 w-4" />
+                <Check className="h-4 w-4" strokeWidth={2} />
               ) : (
-                <MonitorCheck className="h-4 w-4" />
+                <MonitorCheck className="h-4 w-4 text-sky-400" strokeWidth={1.75} />
               )}
-              {isApplying ? 'Applying...' : justApplied ? 'Applied!' : 'Apply to Desktop'}
+              {isApplying ? 'Applying...' : justApplied ? 'Applied' : 'Apply'}
             </button>
           )}
 
           <button
             onClick={handleSaveFavorite}
-            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-100 transition hover:bg-white/12"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
             title="Save to Favorites"
           >
             {justSaved ? (
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-sky-400" strokeWidth={2} />
             ) : (
-              <Bookmark className="h-4 w-4" />
+              <Bookmark className="h-4 w-4" strokeWidth={1.75} />
             )}
-            {justSaved ? 'Saved' : 'Save'}
+            <span className="hidden sm:inline">{justSaved ? 'Saved' : 'Save'}</span>
           </button>
 
           <button
             onClick={() => setFavoritesOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
             title="Open Saved Gallery"
           >
             Gallery
             {favorites.length > 0 && (
-              <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+              <span className="rounded-full bg-white/12 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-200">
                 {favorites.length}
               </span>
             )}
@@ -516,51 +519,55 @@ export function App() {
 
           <button
             onClick={() => void handleCopyShareLink()}
-            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
             title="Copy shareable scene URL"
           >
             {copiedLink ? (
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-sky-400" strokeWidth={2} />
             ) : (
-              <Link2 className="h-4 w-4" />
+              <Link2 className="h-4 w-4" strokeWidth={1.75} />
             )}
-            {copiedLink ? 'Copied' : 'Share'}
+            <span className="hidden sm:inline">{copiedLink ? 'Copied' : 'Share'}</span>
           </button>
 
           <button
             onClick={() => setWindowsModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-amber-200"
+            className="inline-flex items-center justify-center rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
             title={
               isDesktop
                 ? 'Desktop & System Tray Settings'
                 : 'Download Windows Desktop App & Live Auto-Sync'
             }
+            aria-label={
+              isDesktop
+                ? 'Desktop & System Tray Settings'
+                : 'Download Windows Desktop App & Live Auto-Sync'
+            }
           >
-            <Monitor className="h-4 w-4" />
-            <span className="hidden sm:inline">{isDesktop ? 'Tray & Auto' : 'Download App'}</span>
+            <Monitor className="h-4 w-4" strokeWidth={1.75} />
           </button>
 
           <button
             onClick={() => setZenMode(true)}
-            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            className="inline-flex items-center justify-center rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
             title="Full Desktop Preview (H)"
+            aria-label="Full Desktop Preview (H)"
           >
-            <Eye className="h-4 w-4" />
-            <span className="hidden sm:inline">Preview</span>
+            <Eye className="h-4 w-4" strokeWidth={1.75} />
           </button>
 
-          <span className="mx-0.5 h-6 w-px bg-white/15" />
+          <span className="mx-0.5 h-5 w-px bg-white/10" />
 
           <button
             onClick={() => setSidebarOpen((v) => !v)}
-            className="inline-flex items-center rounded-xl px-3 py-2.5 text-zinc-200 transition hover:bg-white/12 hover:text-white"
+            className="inline-flex items-center justify-center rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
             title={sidebarOpen ? 'Hide Studio Controls' : 'Show Studio Controls'}
             aria-label={sidebarOpen ? 'Hide Studio Controls' : 'Show Studio Controls'}
           >
             {sidebarOpen ? (
-              <PanelRightClose className="h-4 w-4" />
+              <PanelRightClose className="h-4 w-4" strokeWidth={1.75} />
             ) : (
-              <PanelRightOpen className="h-4 w-4" />
+              <PanelRightOpen className="h-4 w-4" strokeWidth={1.75} />
             )}
           </button>
         </nav>
