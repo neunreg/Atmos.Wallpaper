@@ -130,36 +130,36 @@ export function WindowsHelperModal({
   if (isDesktop) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         onClick={onClose}
       >
         <div
-          className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[#1f2023] bg-[#313338] text-[#f2f3f5] shadow-2xl"
+          className="acrylic-panel relative w-full max-w-2xl overflow-hidden rounded-3xl text-zinc-100"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#1f2023] bg-[#2b2d31] px-6 py-4">
+          <div className="flex items-center justify-between border-b border-white/12 px-6 py-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5865f2] text-white shadow-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/18 text-amber-300 ring-1 ring-amber-400/30">
                 <MonitorCheck className="h-5 w-5" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-[#f2f3f5]">
+                  <h2 className="text-base font-semibold text-white">
                     Desktop &amp; System Tray Settings
                   </h2>
-                  <span className="rounded-full bg-[#23a55a]/18 px-2.5 py-0.5 text-xs font-semibold text-[#46c97d] ring-1 ring-[#23a55a]/35">
+                  <span className="rounded-full bg-emerald-500/18 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
                     1 image on disk · old PNGs auto-deleted
                   </span>
                 </div>
-                <p className="text-sm text-[#949ba4]">
+                <p className="text-sm text-zinc-300/80">
                   Native Windows wallpaper engine with live time &amp; weather background refresh
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="rounded-lg p-2 text-[#949ba4] transition hover:bg-[#383a40] hover:text-[#f2f3f5]"
+              className="rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
               aria-label="Close modal"
             >
               <X className="h-5 w-5" />
@@ -168,15 +168,13 @@ export function WindowsHelperModal({
 
           <div className="max-h-[76vh] space-y-4 overflow-y-auto px-6 py-5">
             {/* 1-Click Apply Wallpaper Now */}
-            <div className="space-y-3 rounded-xl border border-[#3f4147]/50 bg-[#2b2d31] p-4">
+            <div className="acrylic-surface space-y-3 rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-[#f2f3f5]">
-                    Apply Current Wallpaper
-                  </div>
-                  <p className="mt-0.5 text-xs text-[#949ba4]">
+                  <div className="text-sm font-semibold text-white">Apply Current Wallpaper</div>
+                  <p className="mt-0.5 text-xs text-zinc-300/80">
                     Renders seed{' '}
-                    <code className="rounded bg-[#1e1f22] px-1.5 py-0.5 font-mono text-[#dee0fc]">
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 text-amber-200">
                       {activeConfig.seed}
                     </code>{' '}
                     ({activeConfig.paletteId}) and sets your Windows desktop immediately.
@@ -186,10 +184,10 @@ export function WindowsHelperModal({
                   type="button"
                   onClick={() => void onApplyDesktop?.()}
                   disabled={isApplyingDesktop || !onApplyDesktop}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-60 ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
                     justAppliedDesktop
-                      ? 'bg-[#23a55a] hover:bg-[#1a8245]'
-                      : 'bg-[#5865f2] hover:bg-[#4752c4]'
+                      ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
+                      : 'bg-amber-500 text-zinc-950 hover:bg-amber-400'
                   }`}
                 >
                   {isApplyingDesktop ? (
@@ -207,13 +205,13 @@ export function WindowsHelperModal({
                 </button>
               </div>
 
-              {applyDesktopError && <p className="text-xs text-[#f2787b]">{applyDesktopError}</p>}
+              {applyDesktopError && <p className="text-xs text-rose-300">{applyDesktopError}</p>}
 
-              <div className="flex items-start gap-2.5 rounded-lg border border-[#1f2023] bg-[#1e1f22] px-3 py-2.5 text-xs text-[#949ba4]">
-                <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[#5865f2]" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-black/35 px-3 py-2.5 text-xs text-zinc-300">
+                <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium text-[#f2f3f5]">Active Wallpaper File</div>
-                  <div className="mt-0.5 truncate font-mono text-[#dee0fc]">
+                  <div className="font-medium text-zinc-200">Active Wallpaper File</div>
+                  <div className="mt-0.5 truncate font-mono text-zinc-400">
                     {infoLoading
                       ? 'Loading desktop info...'
                       : (desktopInfo?.activeWallpaper ??
@@ -224,15 +222,15 @@ export function WindowsHelperModal({
             </div>
 
             {/* Background Live Auto-Refresh */}
-            <div className="space-y-4 rounded-xl border border-[#3f4147]/50 bg-[#2b2d31] p-4">
+            <div className="acrylic-surface space-y-4 rounded-2xl p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-[#5865f2]" />
+                  <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                   <div>
-                    <div className="text-sm font-semibold text-[#f2f3f5]">
+                    <div className="text-sm font-semibold text-white">
                       Background Live Auto-Refresh
                     </div>
-                    <p className="text-xs text-[#949ba4]">
+                    <p className="text-xs text-zinc-300/80">
                       Automatically updates time of day &amp; weather on a schedule while keeping
                       your exact seed &amp; palette.
                     </p>
@@ -245,22 +243,24 @@ export function WindowsHelperModal({
                   onClick={() =>
                     onUpdateDesktopSettings?.({ autoRefreshEnabled: !autoRefreshEnabled })
                   }
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                    autoRefreshEnabled ? 'bg-[#23a55a]' : 'bg-[#80848e]'
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                    autoRefreshEnabled
+                      ? 'border-amber-400/60 bg-amber-500/85'
+                      : 'border-white/15 bg-white/10'
                   }`}
                 >
                   <span
                     className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                      autoRefreshEnabled ? 'translate-x-6' : 'translate-x-1'
+                      autoRefreshEnabled ? 'translate-x-5' : 'translate-x-1'
                     }`}
                   />
                 </button>
               </div>
 
-              <div className="grid gap-3 border-t border-[#3f4147]/50 pt-3 sm:grid-cols-2">
+              <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-[#b5bac1]">
-                    <Clock className="h-3.5 w-3.5 text-[#5865f2]" />
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+                    <Clock className="h-3.5 w-3.5 text-amber-300" />
                     Refresh Interval
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -271,10 +271,10 @@ export function WindowsHelperModal({
                           key={mins}
                           type="button"
                           onClick={() => onUpdateDesktopSettings?.({ autoRefreshMinutes: mins })}
-                          className={`rounded-lg border py-2 text-xs font-semibold transition ${
+                          className={`rounded-xl border py-2 text-xs font-semibold transition ${
                             selected
-                              ? 'border-[#5865f2] bg-[#5865f2]/20 text-[#dee0fc]'
-                              : 'border-[#3f4147]/60 bg-[#1e1f22] text-[#b5bac1] hover:border-[#4e5058] hover:text-[#f2f3f5]'
+                              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                              : 'border-white/10 bg-black/25 text-zinc-300 hover:border-white/25 hover:text-white'
                           }`}
                         >
                           {mins} min
@@ -285,8 +285,8 @@ export function WindowsHelperModal({
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-[#b5bac1]">
-                    <CloudSun className="h-3.5 w-3.5 text-[#5865f2]" />
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+                    <CloudSun className="h-3.5 w-3.5 text-amber-300" />
                     Saved Weather City (optional)
                   </span>
                   <input
@@ -294,22 +294,22 @@ export function WindowsHelperModal({
                     value={weatherCity}
                     onChange={(e) => onUpdateDesktopSettings?.({ weatherCity: e.target.value })}
                     placeholder="e.g. Seattle, Zurich, Tokyo"
-                    className="w-full rounded-lg border border-[#1f2023] bg-[#1e1f22] px-3 py-2 text-sm text-[#f2f3f5] placeholder:text-[#80848e] focus:border-[#5865f2] focus:outline-none"
+                    className="w-full rounded-xl border border-white/12 bg-black/35 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
                   />
                 </label>
               </div>
             </div>
 
             {/* Launch at Windows Startup */}
-            <div className="space-y-2 rounded-xl border border-[#3f4147]/50 bg-[#2b2d31] p-4">
+            <div className="acrylic-surface space-y-2 rounded-2xl p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <Power className="mt-0.5 h-4 w-4 shrink-0 text-[#5865f2]" />
+                  <Power className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                   <div>
-                    <div className="text-sm font-semibold text-[#f2f3f5]">
+                    <div className="text-sm font-semibold text-white">
                       Launch at Windows Startup
                     </div>
-                    <p className="text-xs text-[#949ba4]">
+                    <p className="text-xs text-zinc-300/80">
                       Restores your saved seed, palette, style &amp; city automatically when you
                       sign in to Windows.
                     </p>
@@ -321,30 +321,32 @@ export function WindowsHelperModal({
                   aria-checked={desktopInfo?.autostart ?? false}
                   disabled={infoLoading || autostartBusy || !desktopInfo}
                   onClick={() => void handleToggleAutostart()}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                    desktopInfo?.autostart ? 'bg-[#23a55a]' : 'bg-[#80848e]'
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 ${
+                    desktopInfo?.autostart
+                      ? 'border-amber-400/60 bg-amber-500/85'
+                      : 'border-white/15 bg-white/10'
                   }`}
                 >
                   <span
                     className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                      desktopInfo?.autostart ? 'translate-x-6' : 'translate-x-1'
+                      desktopInfo?.autostart ? 'translate-x-5' : 'translate-x-1'
                     }`}
                   />
                 </button>
               </div>
-              {autostartError && <p className="text-xs text-[#f2787b]">{autostartError}</p>}
+              {autostartError && <p className="text-xs text-rose-300">{autostartError}</p>}
             </div>
 
             {/* System Tray Info */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#3f4147]/50 bg-[#2b2d31] px-4 py-3 text-xs text-[#b5bac1]">
-              <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-[#5865f2]" />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-white/12 bg-white/5 px-4 py-3 text-xs text-zinc-300">
+              <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span>
                 Closing this window minimizes Atmos Wallpaper quietly to the{' '}
-                <strong className="text-[#f2f3f5]">Windows System Tray</strong> so auto-refresh
-                keeps running in the background. Right-click the tray icon anytime to{' '}
-                <strong className="text-[#f2f3f5]">Open</strong>,{' '}
-                <strong className="text-[#f2f3f5]">Apply Wallpaper Now</strong>, or{' '}
-                <strong className="text-[#f2f3f5]">Quit</strong>.
+                <strong className="text-white">Windows System Tray</strong> so auto-refresh keeps
+                running in the background. Right-click the tray icon anytime to{' '}
+                <strong className="text-zinc-100">Open</strong>,{' '}
+                <strong className="text-zinc-100">Apply Wallpaper Now</strong>, or{' '}
+                <strong className="text-zinc-100">Quit</strong>.
               </span>
             </div>
           </div>
@@ -390,29 +392,29 @@ export function WindowsHelperModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[#1f2023] bg-[#313338] text-[#f2f3f5] shadow-2xl"
+        className="acrylic-panel relative w-full max-w-2xl overflow-hidden rounded-3xl text-zinc-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#1f2023] bg-[#2b2d31] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-white/12 px-6 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5865f2] text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/18 text-amber-300 ring-1 ring-amber-400/30">
               <Monitor className="h-5 w-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-[#f2f3f5]">
+                <h2 className="text-base font-semibold text-white">
                   Live Time &amp; Weather Auto-Sync
                 </h2>
-                <span className="rounded-full bg-[#23a55a]/18 px-2.5 py-0.5 text-xs font-semibold text-[#46c97d] ring-1 ring-[#23a55a]/35">
+                <span className="rounded-full bg-emerald-500/18 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
                   0 MB Idle RAM
                 </span>
               </div>
-              <p className="text-sm text-[#949ba4]">
+              <p className="text-sm text-zinc-300/80">
                 Keep your exact scene synced to your local clock &amp; weather via Windows Task
                 Scheduler
               </p>
@@ -420,7 +422,7 @@ export function WindowsHelperModal({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-2 text-[#949ba4] transition hover:bg-[#383a40] hover:text-[#f2f3f5]"
+            className="rounded-xl p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white"
             aria-label="Close modal"
           >
             <X className="h-5 w-5" />
@@ -429,18 +431,18 @@ export function WindowsHelperModal({
 
         <div className="max-h-[76vh] space-y-4 overflow-y-auto px-6 py-5">
           {/* Recommended: Standalone Windows Desktop App Download */}
-          <div className="space-y-3 rounded-xl border border-[#5865f2]/45 bg-[#2b2d31] p-4">
+          <div className="acrylic-surface space-y-3 rounded-2xl border-amber-400/35 bg-amber-500/8 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold tracking-wider text-[#99a2ff] uppercase">
+                  <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
                     Recommended — Standalone Windows App
                   </span>
-                  <span className="rounded-full bg-[#5865f2]/20 px-2 py-0.5 text-[11px] font-semibold text-[#dee0fc] ring-1 ring-[#5865f2]/40">
+                  <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/35">
                     ~3 MB · No Admin Required
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-[#b5bac1]">
+                <p className="mt-1 text-xs text-zinc-200/90">
                   1-click desktop apply, quiet Windows System Tray, automatic live time &amp;
                   weather refresh, and launch at Windows startup.
                 </p>
@@ -449,53 +451,53 @@ export function WindowsHelperModal({
                 href={latestReleaseUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#23a55a] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1a8245]"
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
               >
                 <Download className="h-4 w-4" />
                 Download for Windows (.exe)
               </a>
             </div>
 
-            <div className="rounded-lg border border-[#1f2023] bg-[#1e1f22] p-3 font-mono text-xs text-[#949ba4]">
+            <div className="rounded-xl border border-white/10 bg-black/45 p-3 font-mono text-xs text-zinc-200">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-sans text-[#949ba4]">
+                <span className="flex items-center gap-1.5 font-sans text-zinc-400">
                   <Terminal className="h-3.5 w-3.5" />
                   Or install in 1 line via PowerShell
                 </span>
                 <button
                   onClick={() => void handleCopy('ps-install', quickInstallCommand)}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#383a40] px-2.5 py-1 font-sans text-xs font-medium text-[#f2f3f5] transition hover:bg-[#4e5058]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 font-sans text-xs font-medium text-zinc-200 transition hover:bg-white/15 hover:text-white"
                 >
                   {copiedId === 'ps-install' ? (
-                    <Check className="h-3.5 w-3.5 text-[#23a55a]" />
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
                   {copiedId === 'ps-install' ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <div className="line-clamp-2 break-all text-[#dee0fc]">{quickInstallCommand}</div>
+              <div className="line-clamp-2 break-all text-amber-200">{quickInstallCommand}</div>
             </div>
           </div>
 
           {/* Step 1: Download config.json */}
-          <div className="space-y-3.5 rounded-xl border border-[#3f4147]/50 bg-[#2b2d31] p-4">
+          <div className="acrylic-surface space-y-3.5 rounded-2xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="text-xs font-semibold tracking-wider text-[#99a2ff] uppercase">
+                <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
                   Step 1 — Save your exact scene config
                 </span>
-                <p className="mt-1 text-xs text-[#949ba4]">
+                <p className="mt-1 text-xs text-zinc-300/85">
                   Preserves seed{' '}
-                  <code className="rounded bg-[#1e1f22] px-1.5 py-0.5 font-mono text-[#dee0fc]">
+                  <code className="rounded bg-white/10 px-1.5 py-0.5 text-amber-200">
                     {activeConfig.seed}
                   </code>
                   , style{' '}
-                  <code className="rounded bg-[#1e1f22] px-1.5 py-0.5 font-mono text-[#dee0fc]">
+                  <code className="rounded bg-white/10 px-1.5 py-0.5 text-zinc-100">
                     {activeConfig.style}
                   </code>
                   , and palette{' '}
-                  <code className="rounded bg-[#1e1f22] px-1.5 py-0.5 font-mono text-[#dee0fc]">
+                  <code className="rounded bg-white/10 px-1.5 py-0.5 text-zinc-100">
                     {activeConfig.paletteId}
                   </code>
                   .
@@ -503,11 +505,7 @@ export function WindowsHelperModal({
               </div>
               <button
                 onClick={handleDownloadConfig}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white transition ${
-                  downloadedConfig
-                    ? 'bg-[#23a55a] hover:bg-[#1a8245]'
-                    : 'bg-[#5865f2] hover:bg-[#4752c4]'
-                }`}
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-400"
               >
                 {downloadedConfig ? (
                   <Check className="h-4 w-4" />
@@ -520,8 +518,8 @@ export function WindowsHelperModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1">
-                <span className="flex items-center gap-1.5 text-xs text-[#b5bac1]">
-                  <CloudSun className="h-3.5 w-3.5 text-[#5865f2]" />
+                <span className="flex items-center gap-1.5 text-xs text-zinc-300">
+                  <CloudSun className="h-3.5 w-3.5 text-amber-300" />
                   Weather City (optional)
                 </span>
                 <input
@@ -529,45 +527,45 @@ export function WindowsHelperModal({
                   value={cityOverride}
                   onChange={(e) => setCityOverride(e.target.value)}
                   placeholder="e.g. Seattle, Zurich, Tokyo"
-                  className="w-full rounded-lg border border-[#1f2023] bg-[#1e1f22] px-3 py-2 text-sm text-[#f2f3f5] placeholder:text-[#80848e] focus:border-[#5865f2] focus:outline-none"
+                  className="w-full rounded-xl border border-white/12 bg-black/35 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
                 />
               </label>
 
               <div className="flex flex-col justify-end gap-2 pb-1">
-                <label className="flex items-center gap-2 text-xs text-[#dbdee1]">
+                <label className="flex items-center gap-2 text-xs text-zinc-200">
                   <input
                     type="checkbox"
                     checked={syncTime}
                     onChange={(e) => setSyncTime(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#5865f2]"
+                    className="h-4 w-4 rounded accent-amber-500"
                   />
-                  <Clock className="h-3.5 w-3.5 text-[#5865f2]" />
+                  <Clock className="h-3.5 w-3.5 text-amber-300" />
                   Sync local time of day automatically
                 </label>
-                <label className="flex items-center gap-2 text-xs text-[#dbdee1]">
+                <label className="flex items-center gap-2 text-xs text-zinc-200">
                   <input
                     type="checkbox"
                     checked={syncWeather}
                     onChange={(e) => setSyncWeather(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#5865f2]"
+                    className="h-4 w-4 rounded accent-amber-500"
                   />
-                  <CloudSun className="h-3.5 w-3.5 text-[#5865f2]" />
+                  <CloudSun className="h-3.5 w-3.5 text-amber-300" />
                   Sync live Open-Meteo weather (offline fallback)
                 </label>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1f2023] bg-[#1e1f22] px-3 py-2 text-xs text-[#949ba4]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-xs text-zinc-300">
               <span>
                 Drop the downloaded file at{' '}
-                <code className="font-mono text-[#dee0fc]">{configTargetPath}</code>
+                <code className="font-mono text-amber-200">{configTargetPath}</code>
               </span>
               <button
                 onClick={() => void handleCopy('path', configTargetPath)}
-                className="inline-flex items-center gap-1 rounded-md bg-[#383a40] px-2.5 py-1 text-xs font-medium text-[#f2f3f5] transition hover:bg-[#4e5058]"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:bg-white/14 hover:text-white"
               >
                 {copiedId === 'path' ? (
-                  <Check className="h-3.5 w-3.5 text-[#23a55a]" />
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -577,85 +575,85 @@ export function WindowsHelperModal({
           </div>
 
           {/* Step 2: Test & Install Scheduled Task */}
-          <div className="space-y-3.5 rounded-xl border border-[#3f4147]/50 bg-[#2b2d31] p-4">
-            <span className="text-xs font-semibold tracking-wider text-[#99a2ff] uppercase">
+          <div className="acrylic-surface space-y-3.5 rounded-2xl p-4">
+            <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
               Step 2 — Test once &amp; enable 20-minute background sync
             </span>
 
             {/* Command 1: Test immediately */}
-            <div className="rounded-lg border border-[#1f2023] bg-[#1e1f22] p-3 font-mono text-xs text-[#949ba4]">
+            <div className="rounded-xl border border-white/10 bg-black/45 p-3 font-mono text-xs text-zinc-200">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-sans text-[#949ba4]">
+                <span className="flex items-center gap-1.5 font-sans text-zinc-400">
                   <Terminal className="h-3.5 w-3.5" />
                   Test immediately (renders &amp; applies now)
                 </span>
                 <button
                   onClick={() => void handleCopy('test', testCommand)}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#383a40] px-2.5 py-1 font-sans text-xs font-medium text-[#f2f3f5] transition hover:bg-[#4e5058]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 font-sans text-xs font-medium text-zinc-200 transition hover:bg-white/15 hover:text-white"
                 >
                   {copiedId === 'test' ? (
-                    <Check className="h-3.5 w-3.5 text-[#23a55a]" />
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
                   {copiedId === 'test' ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <div className="break-all text-[#dee0fc]">{testCommand}</div>
+              <div className="break-all text-amber-200">{testCommand}</div>
             </div>
 
             {/* Command 2: Install Windows Scheduled Task */}
-            <div className="rounded-lg border border-[#1f2023] bg-[#1e1f22] p-3 font-mono text-xs text-[#949ba4]">
+            <div className="rounded-xl border border-white/10 bg-black/45 p-3 font-mono text-xs text-zinc-200">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-sans text-[#949ba4]">
+                <span className="flex items-center gap-1.5 font-sans text-zinc-400">
                   <Terminal className="h-3.5 w-3.5" />
                   Install hidden 20-minute Windows Scheduled Task
                 </span>
                 <button
                   onClick={() => void handleCopy('install', installCommand)}
-                  className="inline-flex items-center gap-1 rounded-md bg-[#383a40] px-2.5 py-1 font-sans text-xs font-medium text-[#f2f3f5] transition hover:bg-[#4e5058]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/8 px-2.5 py-1 font-sans text-xs font-medium text-zinc-200 transition hover:bg-white/15 hover:text-white"
                 >
                   {copiedId === 'install' ? (
-                    <Check className="h-3.5 w-3.5 text-[#23a55a]" />
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
                   {copiedId === 'install' ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <div className="break-all text-[#dee0fc]">{installCommand}</div>
+              <div className="break-all text-amber-200">{installCommand}</div>
             </div>
 
             {/* Zero-bloat highlights */}
             <div className="grid gap-2.5 sm:grid-cols-2">
-              <div className="flex items-start gap-2.5 rounded-lg border border-[#23a55a]/30 bg-[#23a55a]/10 px-3 py-2.5 text-xs text-[#dbdee1]">
-                <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-[#46c97d]" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-400/20 bg-emerald-500/8 px-3 py-2.5 text-xs text-emerald-100/90">
+                <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
                 <span>
-                  <strong className="text-[#f2f3f5]">0 MB idle RAM:</strong> Runs silently for ~0.5s
-                  every 20 min, skips if unchanged, then exits completely.
+                  <strong>0 MB idle RAM:</strong> Runs silently for ~0.5s every 20 min, skips if
+                  unchanged, then exits completely.
                 </span>
               </div>
-              <div className="flex items-start gap-2.5 rounded-lg border border-[#5865f2]/35 bg-[#5865f2]/10 px-3 py-2.5 text-xs text-[#dbdee1]">
-                <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[#99a2ff]" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/20 bg-amber-500/8 px-3 py-2.5 text-xs text-amber-100/90">
+                <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                 <span>
-                  <strong className="text-[#f2f3f5]">Zero disk bloat:</strong> Auto-deletes the
-                  previous image via 2-slot ping-pong overwrite (only 1 PNG ever kept).
+                  <strong>Zero disk bloat:</strong> Auto-deletes the previous image via 2-slot
+                  ping-pong overwrite (only 1 PNG ever kept).
                 </span>
               </div>
             </div>
           </div>
 
           {/* Quick Static Export Fallback */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3f4147]/50 bg-[#2b2d31] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/5 px-4 py-3">
             <div>
-              <p className="text-sm font-medium text-[#f2f3f5]">Just want a static image?</p>
-              <p className="text-xs text-[#949ba4]">
+              <p className="text-sm font-medium text-white">Just want a static image?</p>
+              <p className="text-xs text-zinc-400">
                 Export your current frame as a crisp full-resolution PNG.
               </p>
             </div>
             <button
               onClick={() => void onDownloadCurrentPng()}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#383a40] px-3.5 py-2 text-sm font-medium text-[#f2f3f5] transition hover:bg-[#4e5058]"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-white/18"
             >
               <Download className="h-4 w-4" />
               Download Current PNG
